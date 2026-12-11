@@ -1,0 +1,88 @@
+{
+  "schema": "gnn-topology/v1",
+  "cir_ownership": {
+    "sha256:19d6c198674ec511953038a3a039fa5b18d9c90dc4cc302f9712dc436a61027d": {
+      "agents": [
+        {
+          "actions": [
+            "v:u_a"
+          ],
+          "name": "alice",
+          "node_id": "agent:alice",
+          "observations": [
+            "v:o_a"
+          ],
+          "preferences": [
+            "d:C_a"
+          ],
+          "team": null
+        },
+        {
+          "actions": [
+            "v:u_b"
+          ],
+          "name": "bob",
+          "node_id": "agent:bob",
+          "observations": [
+            "v:o_b"
+          ],
+          "preferences": [
+            "d:C_b"
+          ],
+          "team": null
+        }
+      ],
+      "graph_id": "sha256:19d6c198674ec511953038a3a039fa5b18d9c90dc4cc302f9712dc436a61027d",
+      "moves": "simultaneous",
+      "order": [
+        "alice",
+        "bob"
+      ],
+      "unowned_actions": [],
+      "unowned_observations": [],
+      "unowned_preferences": []
+    }
+  },
+  "participants": [
+    {
+      "id": "alice",
+      "cir_agent": {
+        "graph_id": "sha256:19d6c198674ec511953038a3a039fa5b18d9c90dc4cc302f9712dc436a61027d",
+        "node_id": "agent:alice"
+      },
+      "ports": {
+        "action": {
+          "direction": "out",
+          "schema": "integer",
+          "cir_slot": {
+            "role": "actions",
+            "node_id": "v:u_a"
+          }
+        }
+      }
+    },
+    {
+      "id": "bob",
+      "cir_agent": {
+        "graph_id": "sha256:19d6c198674ec511953038a3a039fa5b18d9c90dc4cc302f9712dc436a61027d",
+        "node_id": "agent:bob"
+      },
+      "ports": {
+        "observation": {
+          "direction": "in",
+          "schema": "integer",
+          "cir_slot": {
+            "role": "observations",
+            "node_id": "v:o_b"
+          }
+        }
+      }
+    }
+  ],
+  "routes": [
+    {
+      "from": "alice.action",
+      "to": "bob.observation"
+    }
+  ]
+}

@@ -316,6 +316,59 @@ class RouterTests(unittest.TestCase):
         with self.assertRaisesRegex(RoutingError, "outside labeled"):
             validate_envelopes(top, [{**good[-1], "payload": 3}])
 
+    def test_real_connector_ownership_projection_and_swapped_slots(self):
+        spec = read_json(ROOT / "examples/cir/ownership-topology.json")
+        top = Topology(spec)
+        graph_id, projection = next(iter(spec["cir_ownership"].items()))
+        owner = top.explain()["cir_ownership"]["alice"]
+        self.assertEqual(owner["graph_id"], graph_id)
+        self.assertEqual(owner["agent_node_id"], "agent:alice")
+        self.assertEqual(owner["ownership_sha256"], digest(canonical(projection)))
+        self.assertEqual(
+            owner["ports"]["action"], {"role": "actions", "node_id": "v:u_a"}
+        )
+        (delivery,) = route(top, [{**envelope(), "source": "alice.action"}])
+        self.assertEqual(delivery["provenance"]["topology_digest"], top.hash)
+        for role, node in (
+            ("actions", "v:u_b"),
+            ("preferences", "d:C_b"),
+            ("observations", "v:o_b"),
+            ("actions", "z"),
+        ):
+            with (
+                self.subTest(role=role, node=node),
+                self.assertRaisesRegex(RoutingError, "does not own"),
+            ):
+                broken = deepcopy(spec)
+                broken["participants"][0]["ports"]["action"]["cir_slot"] = {
+                    "role": role,
+                    "node_id": node,
+                }
+                Topology(broken)
+        changed = deepcopy(spec)
+        changed["cir_ownership"][graph_id]["moves"] = "sequential"
+        self.assertNotEqual(Topology(changed).hash, top.hash)
+        for binding, error in (
+            ({"node_id": "agent:absent", "graph_id": graph_id}, "unknown CIR agent"),
+            (
+                {"node_id": "agent:alice", "graph_id": digest(b"other")},
+                "unknown CIR ownership graph",
+            ),
+        ):
+            with (
+                self.subTest(binding=binding),
+                self.assertRaisesRegex(RoutingError, error),
+            ):
+                broken = deepcopy(spec)
+                broken["participants"][0]["cir_agent"] = binding
+                Topology(broken)
+        del spec["participants"][0]["cir_agent"]
+        with self.assertRaisesRegex(RoutingError, "explicit CIR agent"):
+            Topology(spec)
+        projection["graph_id"] = digest(b"wrong")
+        with self.assertRaisesRegex(RoutingError, "graph_id mismatch"):
+            Topology(spec)
+
     def test_cli_transport_and_errors(self):
         top = str(ROOT / "examples/thermometers.json")
         data = (ROOT / "examples/thermometer-messages.json").read_bytes()

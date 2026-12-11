@@ -8,6 +8,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from .data import TYPES, canonical, digest, natural, numeric, read_model, require
+from .ownership import bind_agent, bind_slot, index_projections
 
 NAME = re.compile(r"[A-Za-z_][A-Za-z_0-9-]*\Z")
 BUILTINS = {"single", "passthrough", "collect", "mixture", "bayes"}
@@ -193,6 +194,8 @@ class Topology:
         self.ports = {}
         self.models = {}
         self.records = {}
+        self.ownership = {}
+        graphs = index_projections(spec.get("cir_ownership", {}))
         self.nodes = set()
         parts = spec.get("participants")
         require(isinstance(parts, list) and parts, "topology needs participants")
@@ -206,6 +209,9 @@ class Topology:
             self.nodes.add(ident)
             ports = part.get("ports")
             require(isinstance(ports, dict), f"{ident} needs a ports object")
+            owner = None
+            if "cir_agent" in part:
+                owner, self.ownership[ident] = bind_agent(graphs, part["cir_agent"])
             model_ref = part.get("model")
             variables = {}
             if model_ref is not None:
@@ -240,6 +246,9 @@ class Topology:
             for key, port in ports.items():
                 require(name(key), f"invalid port name {key}")
                 _port(port)
+                if "cir_slot" in port:
+                    slot = bind_slot(owner, port["cir_slot"])
+                    self.ownership[ident]["ports"][key] = slot
                 kind = reducer(port)["kind"]
                 require(
                     kind in BUILTINS or kind in reducers,
@@ -359,6 +368,7 @@ class Topology:
             "topology_digest": self.hash,
             "models": self.models,
             "model_records": self.records,
+            "cir_ownership": deepcopy(self.ownership),
             "max_ticks": self.max_ticks,
             "routes": [
                 {**route, "reducer": reducer(self.ports[route["to"]])}

@@ -56,3 +56,15 @@ A transform accepts `(payload, config)` and returns a JSON value. A reducer acce
 ## Schema artifacts
 
 The installed package carries the Draft 2020-12 schemas for the topology, outbound envelope, and delivered message under `gnn_router/schemas/`. The compiler additionally verifies cross-references, linked scientific metadata, model provenance, cycles, and reduction rules.
+
+## Verify Connector CIR agent ownership
+
+A topology can embed the `ownership` object emitted by `gnn-connector catalog --cir GRAPH.json` in `cir_ownership`, keyed by its exact `graph_id`. A participant's `cir_agent` selects that graph ID and one agent's `node_id`. An individual port's `cir_slot` declares its CIR node ID and one Connector role: `actions`, `observations`, or `preferences`. These are structural ownership claims from the supplied CIR graph. Scientific meaning, labels and clock still require the ordinary port contract.
+
+The [two-agent topology](../examples/cir/ownership-topology.json) includes the real export from Connector's `tests/fixtures/cir/two_agent_coordination.cir.json`. Alice owns action `v:u_a`, and Bob observes `v:o_b`. Change Alice's action binding to `v:u_b` to see validation reject Bob's action. To inspect the checked bindings, run:
+
+```sh
+gnn-router explain examples/cir/ownership-topology.json
+```
+
+The response names each graph, selected agent, bound slot and role, and the digest of the complete ownership projection. The topology digest covers the inline projection and selections, so the coordinator can replay without a private Connector installation. The CIR graph ID identifies the source graph; the GNN Markdown source digest identifies the original model bytes. For independent confirmation of a projection, regenerate it from the retained CIR graph with the Connector producer and compare canonical ownership digests.

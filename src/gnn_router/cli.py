@@ -78,6 +78,7 @@ def main(argv=None):
                     "topology_digest": topology.hash,
                     "models": topology.models,
                     "model_records": topology.records,
+                    "cir_ownership": topology.ownership,
                 }
             elif options.command == "validate-envelopes":
                 result = validate_envelopes(
