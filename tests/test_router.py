@@ -6,7 +6,7 @@ import unittest
 from copy import deepcopy
 from pathlib import Path
 
-from gnn_router import RoutingError, Topology, read_model, route
+from gnn_router import RoutingError, Topology, read_model, route, validate_envelopes
 from gnn_router.data import READER_COMMIT, canonical, digest, load_json, read_json
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -295,6 +295,27 @@ class RouterTests(unittest.TestCase):
             with self.assertRaisesRegex(RoutingError, "noncompliant"):
                 read_model(None, base / "model.json")
 
+    def test_validate_envelopes_checks_unwired_and_skips_execution(self):
+        spec = wire(dest=port("in", reducer="single"))
+        spec["participants"][0]["ports"]["terminal"] = port(
+            "out", "integer", labels=["a", "b"]
+        )
+        top = Topology(spec)
+        good = [
+            envelope(id="1"),
+            envelope(id="2"),
+            {**envelope(id="3", payload=1), "source": "p.terminal"},
+        ]
+        self.assertEqual(
+            validate_envelopes(top, good),
+            {"valid": True, "count": 3, "topology_digest": top.hash},
+        )
+        # Two incoming messages would fail the destination's single reducer, but are valid outputs.
+        with self.assertRaisesRegex(RoutingError, "multiple messages"):
+            route(top, good)
+        with self.assertRaisesRegex(RoutingError, "outside labeled"):
+            validate_envelopes(top, [{**good[-1], "payload": 3}])
+
     def test_cli_transport_and_errors(self):
         top = str(ROOT / "examples/thermometers.json")
         data = (ROOT / "examples/thermometer-messages.json").read_bytes()
@@ -308,6 +329,12 @@ class RouterTests(unittest.TestCase):
             )
 
         self.assertTrue(json.loads(call("validate", top).stdout)["valid"])
+        check = json.loads(call("validate-envelopes", top, stdin=data).stdout)
+        self.assertEqual(check["count"], 2)
+        self.assertEqual(
+            check["topology_digest"],
+            json.loads(call("validate", top).stdout)["topology_digest"],
+        )
         trace = json.loads(call("explain", top, "--messages", stdin=data).stdout)
         actual = call(
             "route", top, "--participant", "station", "--tick", "0", stdin=data

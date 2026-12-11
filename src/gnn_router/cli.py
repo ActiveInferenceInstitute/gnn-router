@@ -11,7 +11,7 @@ from pathlib import Path
 
 from . import __version__
 from .data import canonical, load_json, read_json, read_model, require
-from .routing import route
+from .routing import route, validate_envelopes
 from .topology import Topology
 
 
@@ -38,7 +38,7 @@ def main(argv=None):
         "--version", action="version", version=f"%(prog)s {__version__}"
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("validate", "explain", "route"):
+    for name in ("validate", "validate-envelopes", "explain", "route"):
         sub = commands.add_parser(name)
         sub.add_argument("topology", type=Path)
         if name == "route":
@@ -79,6 +79,10 @@ def main(argv=None):
                     "models": topology.models,
                     "model_records": topology.records,
                 }
+            elif options.command == "validate-envelopes":
+                result = validate_envelopes(
+                    topology, load_json(sys.stdin.buffer.read())
+                )
             elif options.command == "explain" and not options.messages:
                 result = topology.explain()
             else:

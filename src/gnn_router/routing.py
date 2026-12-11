@@ -90,31 +90,11 @@ def _belief(config, messages):
     return [x / total for x in masses]
 
 
-def route(
-    topology,
-    outbound,
-    *,
-    reducers=None,
-    transforms=None,
-    decisions=None,
-    participant=None,
-    tick=None,
-):
-    """Route one frontier. A failed batch has no externally visible deliveries."""
+def validate_envelopes(topology, outbound):
+    """Check a complete batch at its source ports, including terminal or unwired ports."""
     canonical(outbound)
     require(isinstance(outbound, list), "expected an array of envelopes")
-    reducers = reducers or {}
-    transforms = transforms or {}
-    if participant is not None:
-        require(
-            participant in topology.nodes,
-            f"unknown destination participant {participant}",
-        )
-    if tick is not None:
-        require(natural(tick), "destination tick must be a nonnegative integer")
-    requested_tick = tick
     seen = set()
-    groups = defaultdict(list)
     for msg in outbound:
         require(isinstance(msg, dict), "envelope must be an object")
         for key in ("id", "run_id", "source"):
@@ -138,6 +118,36 @@ def route(
             and len(set(evidence)) == len(evidence),
             "invalid evidence IDs",
         )
+    return {"valid": True, "count": len(outbound), "topology_digest": topology.hash}
+
+
+def route(
+    topology,
+    outbound,
+    *,
+    reducers=None,
+    transforms=None,
+    decisions=None,
+    participant=None,
+    tick=None,
+):
+    """Route one frontier. A failed batch has no externally visible deliveries."""
+    validate_envelopes(topology, outbound)
+    reducers = reducers or {}
+    transforms = transforms or {}
+    if participant is not None:
+        require(
+            participant in topology.nodes,
+            f"unknown destination participant {participant}",
+        )
+    if tick is not None:
+        require(natural(tick), "destination tick must be a nonnegative integer")
+    requested_tick = tick
+    groups = defaultdict(list)
+    for msg in outbound:
+        run, source = msg["run_id"], msg["source"]
+        src = topology.ports[source]
+        evidence = msg.get("evidence_ids", [msg["id"]])
         for index, link in topology.outgoing[source]:
             target = link["to"]
             tick = msg["tick"] + link.get("delay", 0)
