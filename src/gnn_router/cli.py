@@ -49,7 +49,11 @@ def main(argv=None):
                 "--tick", type=int, help="restrict deliveries to one logical tick"
             )
         if name == "explain":
-            sub.add_argument(
+            output = sub.add_mutually_exclusive_group()
+            output.add_argument(
+                "--schedule", action="store_true", help="emit same-tick execution ranks"
+            )
+            output.add_argument(
                 "--messages",
                 action="store_true",
                 help="trace a batch read from standard input",
@@ -75,6 +79,7 @@ def main(argv=None):
             if options.command == "validate":
                 result = {
                     "valid": True,
+                    "schedule": topology.schedule(),
                     "topology_digest": topology.hash,
                     "models": topology.models,
                     "model_records": topology.records,
@@ -84,6 +89,8 @@ def main(argv=None):
                 result = validate_envelopes(
                     topology, load_json(sys.stdin.buffer.read())
                 )
+            elif options.command == "explain" and options.schedule:
+                result = topology.schedule()
             elif options.command == "explain" and not options.messages:
                 result = topology.explain()
             else:

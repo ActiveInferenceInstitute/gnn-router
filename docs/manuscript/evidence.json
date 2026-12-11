@@ -1,0 +1,87 @@
+{
+  "bayes": [
+    0.8571428571428571,
+    0.14285714285714288
+  ],
+  "delivery": "sha256:83a0f1ab8ee29c029bff39afb400fc657b5c5f2005ae0a9d732dd171f1deb91c",
+  "inputs": [
+    {
+      "labels": [
+        "cold",
+        "warm"
+      ],
+      "probabilities": [
+        0.8,
+        0.2
+      ],
+      "source": "outdoor.belief"
+    },
+    {
+      "labels": [
+        "warm",
+        "cold"
+      ],
+      "probabilities": [
+        0.4,
+        0.6
+      ],
+      "source": "indoor.belief"
+    }
+  ],
+  "mixture": [
+    0.75,
+    0.25000000000000006
+  ],
+  "ownership": {
+    "alice": {
+      "agent_node_id": "agent:alice",
+      "graph_id": "sha256:19d6c198674ec511953038a3a039fa5b18d9c90dc4cc302f9712dc436a61027d",
+      "ownership_sha256": "sha256:db18b568f78cd27097077acb15cbc907b2c60bb511a805f995cfa48ad15385b3",
+      "ports": {
+        "action": {
+          "node_id": "v:u_a",
+          "role": "actions"
+        }
+      }
+    },
+    "bob": {
+      "agent_node_id": "agent:bob",
+      "graph_id": "sha256:19d6c198674ec511953038a3a039fa5b18d9c90dc4cc302f9712dc436a61027d",
+      "ownership_sha256": "sha256:db18b568f78cd27097077acb15cbc907b2c60bb511a805f995cfa48ad15385b3",
+      "ports": {
+        "observation": {
+          "node_id": "v:o_b",
+          "role": "observations"
+        }
+      }
+    }
+  },
+  "parents": [
+    "reading-A",
+    "reading-B"
+  ],
+  "refusals": {
+    "removed_relabel": "labels mismatch; declare a conversion",
+    "reused_bayesian_evidence": "duplicate evidence in belief reduction",
+    "swapped_action_owner": "CIR agent agent:alice does not own actions node v:u_b"
+  },
+  "same_id_after_reversing_input": true,
+  "schedule": {
+    "ranks": {
+      "indoor": 0,
+      "outdoor": 0,
+      "station": 1
+    },
+    "schema": "gnn-route-schedule/v1",
+    "topology_digest": "sha256:aff3f8b65bd85f98e45b55b3c7e3774c0abdacad14316f1ca305bccd3498c83e"
+  },
+  "schema": "gnn-router-paper-evidence/v1",
+  "target_labels": [
+    "cold",
+    "warm"
+  ],
+  "weights": {
+    "indoor.belief": 1,
+    "outdoor.belief": 3
+  }
+}

@@ -1,0 +1,3 @@
+# Abstract
+
+A message between two probabilistic models can be a valid numeric array while encoding the wrong order of outcomes. We present a deterministic router for separately authored Generalized Notation Notation models and typed participants. A receiving port declares its semantics, transformations and reduction. On a two-sensor fixture, explicit reordering followed by a 3:1 mixture yields a cold-state probability of 0.75. Interpreting the same aligned values as conditionally independent likelihoods under a uniform prior gives 6/7. Negative controls reject an unaligned alphabet, repeated Bayesian evidence and an action assigned to another agent. These examples examine the semantics of message exchange and provide an executable account of each reported result.

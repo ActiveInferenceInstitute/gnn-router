@@ -35,6 +35,8 @@ A missing condition always matches. `"when":{"path":["reading",0,"flag"],"equals
 
 A route's optional nonnegative `delay` advances logical time. Every feedback cycle needs a positive delay and topology `max_ticks`. The last tick is inclusive. Delivery beyond that horizon is suppressed. A zero-delay edge is valid as part of an acyclic immediate dependency graph.
 
+A coordinator can read the participant ranks from `gnn-router explain TOPOLOGY --schedule` or from the `schedule` field of `validate`. Rank zero includes isolated participants and same-tick sources. Each zero-delay edge advances rank by at least one. Delayed edges constrain later ticks. The complete [scheduling contract](scheduling.md) includes the receipt and compatibility details.
+
 ## Choose the receiving port's reducer
 
 | Reducer | Contract |
@@ -55,7 +57,7 @@ A transform accepts `(payload, config)` and returns a JSON value. A reducer acce
 
 ## Schema artifacts
 
-The installed package carries the Draft 2020-12 schemas for the topology, outbound envelope, and delivered message under `gnn_router/schemas/`. The compiler additionally verifies cross-references, linked scientific metadata, model provenance, cycles, and reduction rules.
+The installed package carries the Draft 2020-12 schemas for the topology, outbound envelope, delivered message, and same-tick schedule under `gnn_router/schemas/`. The compiler additionally verifies cross-references, linked scientific metadata, model provenance, cycles, and reduction rules.
 
 ## Verify Connector CIR agent ownership
 

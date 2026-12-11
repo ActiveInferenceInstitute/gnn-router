@@ -1,0 +1,9 @@
+# Label order, evidence interpretation and ownership change the outcome
+
+The outdoor source encodes cold then warm as 0.8 and 0.2. The indoor source encodes warm then cold as 0.4 and 0.6. With the indoor entry reordered, the station computes (3 × 0.8 + 0.6) / 4 = 0.75. Both sensors receive rank zero and the station receives rank one. Reversing the order of the input batch preserves the delivery identifier.
+
+![Reported probabilities after aligning the labels of both input vectors to cold and warm. The bottom row shows the receiving station's 3:1 linear mixture.](figures/label-alignment.png)
+
+Under the explicitly different interpretation of these numbers as likelihoods, a uniform prior gives unnormalized masses of 0.24 and 0.04. Normalization yields 6/7 and 1/7. Relabeling both messages with a shared evidence identifier causes the Bayesian reduction to fail. Removing the declared reorder fails at topology compilation, before either numerical result can be produced.
+
+The two-agent ownership fixture identifies Alice's action as `v:u_a` and Bob's observation as `v:o_b`. Rebinding Alice's output to Bob's `v:u_b` fails during compilation. The evidence records the ownership projection, exact delivery ID and all three refusal messages.

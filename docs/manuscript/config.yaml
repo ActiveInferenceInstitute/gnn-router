@@ -1,0 +1,9 @@
+title: "Routing evidence between Generalized Notation Notation model instances"
+author: Active Inference Institute
+evidence:
+  - examples/thermometers.json
+  - examples/thermometer-messages.json
+  - examples/cir/ownership-topology.json
+  - docs/manuscript/evidence.json
+  - scripts/measure.py
+  - scripts/plot_evidence.py

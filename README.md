@@ -2,6 +2,8 @@
 
 Wire separately authored Generalized Notation Notation models, services, and human participants through named input and output ports. The router validates the topology and turns one batch of outbound messages into a deterministic array of deliveries. It runs on Python 3.14 or later using the standard library.
 
+[Documentation and examples](docs/README.md) · [Methods manuscript](docs/manuscript/README.md)
+
 ## Try a weighted belief exchange
 
 ```sh

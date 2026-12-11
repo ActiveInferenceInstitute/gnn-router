@@ -95,22 +95,25 @@ def _port(port):
         )
 
 
-def _acyclic(nodes, edges):
+def _zero_delay_ranks(nodes, edges):
+    """Longest predecessor path per participant, or None for a cyclic graph."""
     outgoing = defaultdict(list)
     indegree = dict.fromkeys(nodes, 0)
     for a, b in edges:
         outgoing[a].append(b)
         indegree[b] += 1
     ready = deque(n for n in nodes if indegree[n] == 0)
+    ranks = dict.fromkeys(nodes, 0)
     seen = 0
     while ready:
         current = ready.popleft()
         seen += 1
         for target in outgoing[current]:
+            ranks[target] = max(ranks[target], ranks[current] + 1)
             indegree[target] -= 1
             if not indegree[target]:
                 ready.append(target)
-    return seen == len(nodes)
+    return ranks if seen == len(nodes) else None
 
 
 def _conversions(src, dst, transform, transforms, *, collect):
@@ -334,11 +337,12 @@ class Topology:
         self.max_ticks = spec.get("max_ticks")
         if "max_ticks" in spec:
             require(natural(self.max_ticks), "max_ticks must be a nonnegative integer")
+        self.ranks = _zero_delay_ranks(self.nodes, instant)
+        require(self.ranks is not None, "every cycle needs a positive tick delay")
         require(
-            _acyclic(self.nodes, instant), "every cycle needs a positive tick delay"
-        )
-        require(
-            self.max_ticks is not None or _acyclic(self.nodes, all_edges),
+            self.max_ticks is not None
+            or len(instant) == len(all_edges)
+            or _zero_delay_ranks(self.nodes, all_edges) is not None,
             "feedback requires a finite max_ticks",
         )
         for target, sources in incoming.items():
@@ -361,6 +365,14 @@ class Topology:
                 }
             )
         )
+
+    def schedule(self):
+        """A stable participant-to-rank map for same-tick execution."""
+        return {
+            "schema": "gnn-route-schedule/v1",
+            "topology_digest": self.hash,
+            "ranks": dict(sorted(self.ranks.items())),
+        }
 
     def explain(self):
         return {

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GNN same-tick routing schedule",
+  "type": "object",
+  "required": ["schema", "topology_digest", "ranks"],
+  "properties": {
+    "schema": {"const": "gnn-route-schedule/v1"},
+    "topology_digest": {"type":"string","pattern":"^sha256:[a-f0-9]{64}$"},
+    "ranks": {
+      "type":"object", "minProperties":1,
+      "propertyNames":{"pattern":"^[A-Za-z_][A-Za-z_0-9-]*$"},
+      "additionalProperties":{"type":"integer","minimum":0}
+    }
+  }
+}
