@@ -1,0 +1,236 @@
+"""One deterministic, atomic routing batch. This module never executes participants."""
+
+from __future__ import annotations
+
+import math
+from collections import defaultdict
+from copy import deepcopy
+
+from .data import canonical, check_payload, digest, natural, numeric, require
+from .topology import reducer
+
+
+def _condition(payload, condition):
+    if condition is None:
+        return True
+    for key in condition["path"]:
+        if (
+            isinstance(payload, dict)
+            and isinstance(key, str)
+            and key in payload
+            or isinstance(payload, list)
+            and type(key) is int
+            and key < len(payload)
+        ):
+            payload = payload[key]
+        else:
+            return False
+    return canonical(payload) == canonical(condition["equals"])
+
+
+def _transform(payload, config, src, dst, plugins):
+    kind = config.get("kind", "identity")
+    if kind == "identity":
+        return payload
+    if kind == "scale":
+        return payload * config["factor"] + config.get("offset", 0)
+    if kind == "relabel":
+        mapping = config.get("map", {})
+        translated = [mapping.get(label, label) for label in src["labels"]]
+        if src["schema"] == "integer":
+            return dst["labels"].index(translated[payload])
+        order = {label: index for index, label in enumerate(translated)}
+        return [payload[order[label]] for label in dst["labels"]]
+    return plugins[kind](deepcopy(payload), deepcopy(config))
+
+
+def _evidence(messages):
+    result = []
+    for msg in messages:
+        result.extend(msg["evidence_ids"])
+    return result
+
+
+def _belief(config, messages):
+    kind = config["kind"]
+    evidence = _evidence(messages)
+    require(
+        len(set(evidence)) == len(evidence), "duplicate evidence in belief reduction"
+    )
+    rows = [m["payload"] for m in messages]
+    require(
+        all(all(numeric(x) and x >= 0 for x in row) for row in rows),
+        "belief components must be nonnegative finite numbers",
+    )
+    if kind == "mixture":
+        require(
+            all(abs(sum(row) - 1) < 1e-9 for row in rows),
+            "mixture expects normalized beliefs",
+        )
+        weights = [config.get("weights", {}).get(m["source"], 1) for m in messages]
+        # Scale before summation so multiple finite weights near float max remain usable.
+        scale = max(weights)
+        require(scale > 0, "all selected mixture weights are zero")
+        weights = [w / scale for w in weights]
+        total = math.fsum(weights)
+        return [
+            math.fsum(w * x for w, x in zip(weights, col, strict=True)) / total
+            for col in zip(*rows, strict=True)
+        ]
+    logs = []
+    for prior, likelihoods in zip(
+        config["prior"], zip(*rows, strict=True), strict=True
+    ):
+        terms = [prior, *likelihoods]
+        logs.append(-math.inf if 0 in terms else math.fsum(math.log(x) for x in terms))
+    largest = max(logs)
+    require(largest > -math.inf, "zero Bayesian evidence normalizer")
+    masses = [math.exp(x - largest) for x in logs]
+    total = math.fsum(masses)
+    return [x / total for x in masses]
+
+
+def route(
+    topology,
+    outbound,
+    *,
+    reducers=None,
+    transforms=None,
+    decisions=None,
+    participant=None,
+    tick=None,
+):
+    """Route one frontier. A failed batch has no externally visible deliveries."""
+    canonical(outbound)
+    require(isinstance(outbound, list), "expected an array of envelopes")
+    reducers = reducers or {}
+    transforms = transforms or {}
+    if participant is not None:
+        require(
+            participant in topology.nodes,
+            f"unknown destination participant {participant}",
+        )
+    if tick is not None:
+        require(natural(tick), "destination tick must be a nonnegative integer")
+    requested_tick = tick
+    seen = set()
+    groups = defaultdict(list)
+    for msg in outbound:
+        require(isinstance(msg, dict), "envelope must be an object")
+        for key in ("id", "run_id", "source"):
+            require(isinstance(msg.get(key), str) and msg[key], f"envelope needs {key}")
+        run, source = msg["run_id"], msg["source"]
+        require((run, msg["id"]) not in seen, "duplicate message ID in run")
+        seen.add((run, msg["id"]))
+        require(natural(msg.get("tick")), "envelope needs a nonnegative tick")
+        require(
+            source in topology.ports and topology.ports[source]["direction"] == "out",
+            f"unknown outbound envelope source {source}",
+        )
+        require("payload" in msg, "envelope needs payload")
+        src = topology.ports[source]
+        check_payload(msg["payload"], src)
+        evidence = msg.get("evidence_ids", [msg["id"]])
+        require(
+            isinstance(evidence, list)
+            and evidence
+            and all(isinstance(x, str) and x for x in evidence)
+            and len(set(evidence)) == len(evidence),
+            "invalid evidence IDs",
+        )
+        for index, link in topology.outgoing[source]:
+            target = link["to"]
+            tick = msg["tick"] + link.get("delay", 0)
+            if participant is not None and target.split(".")[0] != participant:
+                continue
+            if requested_tick is not None and requested_tick != tick:
+                continue
+            decision = "deliver"
+            if not _condition(msg["payload"], link.get("when")):
+                decision = "condition_false"
+            elif topology.max_ticks is not None and tick > topology.max_ticks:
+                decision = "tick_limit"
+            if decisions is not None:
+                decisions.append(
+                    {
+                        "message": msg["id"],
+                        "route": index,
+                        "to": target,
+                        "tick": tick,
+                        "decision": decision,
+                    }
+                )
+            if decision != "deliver":
+                continue
+            dst = topology.ports[target]
+            if reducer(dst)["kind"] == "collect":
+                item = {"schema": dst.get("items", "any"), **dst.get("item_port", {})}
+                payload = _transform(
+                    msg["payload"], link.get("transform", {}), src, item, transforms
+                )
+                check_payload(payload, item)
+            else:
+                payload = _transform(
+                    msg["payload"], link.get("transform", {}), src, dst, transforms
+                )
+                check_payload(payload, dst)
+            groups[(run, tick, target)].append(
+                (
+                    index,
+                    {
+                        **msg,
+                        "payload": payload,
+                        "evidence_ids": evidence,
+                        "input_digest": digest(canonical(msg)),
+                    },
+                )
+            )
+
+    delivered = []
+    for (run, tick, target), incoming in sorted(groups.items()):
+        incoming.sort(key=lambda pair: (pair[0], pair[1]["id"]))
+        dst = topology.ports[target]
+        config = reducer(dst)
+        kind = config["kind"]
+        if kind == "single":
+            require(
+                len(incoming) == 1, f"multiple messages reached single input {target}"
+            )
+        chunks = (
+            [[entry] for entry in incoming] if kind == "passthrough" else [incoming]
+        )
+        for chunk in chunks:
+            messages = [msg for _, msg in chunk]
+            if kind in ("single", "passthrough"):
+                payload = messages[0]["payload"]
+            elif kind == "collect":
+                payload = [msg["payload"] for msg in messages]
+            elif kind in ("mixture", "bayes"):
+                payload = _belief(config, messages)
+            else:
+                require(kind in reducers, f"reducer {kind} is unavailable")
+                payload = reducers[kind](deepcopy(messages), deepcopy(config))
+            check_payload(payload, dst)
+            parents = [msg["id"] for msg in messages]
+            sources = [msg["source"] for msg in messages]
+            route_indices = [idx for idx, _ in chunk]
+            fields = {
+                "run_id": run,
+                "tick": tick,
+                "source": sources[0],
+                "target": target,
+                "payload": deepcopy(payload),
+                "parents": parents,
+                "evidence_ids": list(dict.fromkeys(_evidence(messages))),
+                "schema": "gnn-delivery/v1",
+                "provenance": {
+                    "sources": sources,
+                    "routes": route_indices,
+                    "input_digests": [m["input_digest"] for m in messages],
+                    "topology_digest": topology.hash,
+                    "reducer": kind,
+                },
+            }
+            fields["id"] = digest(canonical(fields))
+            delivered.append(fields)
+    return delivered

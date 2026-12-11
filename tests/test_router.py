@@ -1,0 +1,327 @@
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from copy import deepcopy
+from pathlib import Path
+
+from gnn_router import RoutingError, Topology, read_model, route
+from gnn_router.data import READER_COMMIT, canonical, digest, load_json, read_json
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def port(direction, schema="number", **metadata):
+    return {"direction": direction, "schema": schema, **metadata}
+
+
+def wire(sources=None, dest=None):
+    sources = sources or {"p": port("out")}
+    target = {"id": "q", "ports": {"input": dest or port("in")}}
+    return {
+        "schema": "gnn-topology/v1",
+        "participants": [{"id": k, "ports": {"v": v}} for k, v in sources.items()]
+        + [target],
+        "routes": [{"from": k + ".v", "to": "q.input"} for k in sources],
+    }
+
+
+def envelope(source="p", payload=3, **metadata):
+    return {
+        "id": source,
+        "run_id": "run",
+        "source": source + ".v",
+        "tick": 0,
+        "payload": payload,
+        **metadata,
+    }
+
+
+class RouterTests(unittest.TestCase):
+    def test_single_and_hash_stability(self):
+        top = Topology(wire())
+        send = [envelope()]
+        (result,) = route(top, send)
+        self.assertEqual(result["parents"], ["p"])
+        self.assertEqual(result["evidence_ids"], ["p"])
+        self.assertEqual(result["target"], "q.input")
+        self.assertEqual(result["payload"], 3)
+        self.assertEqual(route(top, send), [result])
+        self.assertEqual(
+            digest(canonical({k: v for k, v in result.items() if k != "id"})),
+            result["id"],
+        )
+        with self.assertRaisesRegex(RoutingError, "duplicate message"):
+            route(top, send + send)
+        with self.assertRaisesRegex(RoutingError, "multiple messages"):
+            route(top, send + [envelope(id="other")])
+
+    def test_conditions_and_fanout(self):
+        spec = wire({"p": port("out", "object")}, port("in", "object"))
+        spec["participants"].append(
+            {"id": "sink", "ports": {"x": port("in", "object")}}
+        )
+        spec["routes"].append(
+            {
+                "from": "p.v",
+                "to": "sink.x",
+                "when": {"path": ["items", 0], "equals": True},
+            }
+        )
+        top = Topology(spec)
+        self.assertEqual(len(route(top, [envelope(payload={"items": [True]})])), 2)
+        for value in ({"items": [1]}, {}, {"items": False}):
+            with self.subTest(value=value):
+                trace = []
+                self.assertEqual(
+                    len(route(top, [envelope(payload=value)], decisions=trace)), 1
+                )
+                self.assertEqual(trace[-1]["decision"], "condition_false")
+
+    def test_reducers_and_batch_order(self):
+        src = {"p": port("out"), "a": port("out")}
+        data = [envelope("a", 4), envelope("p", 3)]
+        spec = wire(src, port("in", "array", items="number", reducer="collect"))
+        top = Topology(spec)
+        (merged,) = route(top, data)
+        self.assertEqual(merged["payload"], [3, 4])
+        self.assertEqual(merged["provenance"]["sources"], ["p.v", "a.v"])
+        self.assertEqual(route(top, data[::-1]), [merged])
+        spec["participants"][-1]["ports"]["input"] = port("in", reducer="passthrough")
+        self.assertEqual([d["payload"] for d in route(Topology(spec), data)], [3, 4])
+        self.assertEqual(
+            len(route(Topology(spec), [data[0], {**data[0], "run_id": "another"}])), 2
+        )
+
+    def test_probabilistic_reducers(self):
+        r = {"kind": "bayes", "prior": [0.5, 0.5], "independent": True}
+        src = {p: port("out", "array", labels=["low", "high"]) for p in ("p", "a")}
+        spec = wire(src, port("in", "array", labels=["low", "high"], reducer=r))
+        data = [envelope("p", [0.9, 0.3]), envelope("a", [0.2, 0.6])]
+        (posterior,) = route(Topology(spec), data)
+        self.assertAlmostEqual(posterior["payload"][0], 0.5)
+        self.assertEqual(posterior["evidence_ids"], ["p", "a"])
+        tiny = [envelope("p", [1e-300, 2e-300]), envelope("a", [1e-300, 2e-300])]
+        self.assertAlmostEqual(route(Topology(spec), tiny)[0]["payload"][0], 0.2)
+        with self.assertRaisesRegex(RoutingError, "duplicate evidence"):
+            route(Topology(spec), [{**m, "evidence_ids": ["one"]} for m in data])
+        with self.assertRaisesRegex(RoutingError, "zero Bayesian"):
+            route(Topology(spec), [envelope("p", [1, 0]), envelope("a", [0, 1])])
+        r["independent"] = False
+        with self.assertRaisesRegex(RoutingError, "independence"):
+            Topology(spec)
+        r.clear()
+        r.update(kind="mixture", weights={"p.v": 3, "a.v": 1})
+        (result,) = route(
+            Topology(spec), [envelope("p", [0, 1]), envelope("a", [1, 0])]
+        )
+        self.assertEqual(result["payload"], [0.25, 0.75])
+        with self.assertRaisesRegex(RoutingError, "normalized"):
+            route(Topology(spec), [envelope("p", [0.9, 0.3])])
+        r["weights"] = {"unknown.v": 1}
+        with self.assertRaisesRegex(RoutingError, "weights"):
+            Topology(spec)
+
+    def test_semantics_shape_and_conversions(self):
+        spec = read_json(ROOT / "examples/thermometers.json")
+        messages = read_json(ROOT / "examples/thermometer-messages.json")
+        (msg,) = route(Topology(spec), messages)
+        self.assertAlmostEqual(msg["payload"][0], 0.75)
+        del spec["routes"][1]["transform"]
+        with self.assertRaisesRegex(RoutingError, "labels mismatch"):
+            Topology(spec)
+        spec = wire({"p": port("out", unit="cm")}, port("in", unit="m"))
+        with self.assertRaisesRegex(RoutingError, "unit mismatch"):
+            Topology(spec)
+        spec["routes"][0]["transform"] = {"kind": "scale", "factor": 0.01}
+        self.assertEqual(
+            route(Topology(spec), [envelope(payload=125)])[0]["payload"], 1.25
+        )
+        for key, (a, b) in {
+            "clock": ("hour", "day"),
+            "axes": (["i", "j"], ["j", "i"]),
+            "shape": ([2, 3], [3, 2]),
+        }.items():
+            with self.subTest(key=key), self.assertRaises(RoutingError):
+                Topology(
+                    wire(
+                        {"p": port("out", "array", **{key: a})},
+                        port("in", "array", **{key: b}),
+                    )
+                )
+        matrix = {"shape": [2, 2], "axes": ["obs", "state"]}
+        top = Topology(
+            wire({"p": port("out", "array", **matrix)}, port("in", "array", **matrix))
+        )
+        with self.assertRaisesRegex(RoutingError, "shape"):
+            route(top, [envelope(payload=[[1, 2], [2]])])
+        index = {"schema": "integer", "labels": ["off", "on"]}
+        top = Topology(wire({"p": port("out", **index)}, port("in", **index)))
+        for bad in (-1, True, 2):
+            with self.subTest(bad=bad), self.assertRaises(RoutingError):
+                route(top, [envelope(payload=bad)])
+
+    def test_plugins_and_focused_delivery(self):
+        spec = wire(dest=port("in", reducer="max"))
+        spec["participants"].append({"id": "danger", "ports": {"in": port("in")}})
+        spec["routes"].insert(
+            0, {"from": "p.v", "to": "danger.in", "transform": {"kind": "explode"}}
+        )
+        with self.assertRaisesRegex(RoutingError, "unavailable"):
+            Topology(spec)
+        top = Topology(spec, reducers=["max"], transforms=["explode"])
+
+        def explode(value, config):
+            raise AssertionError("unselected routes must not run")
+
+        plug = {"max": lambda msgs, c: max(m["payload"] for m in msgs)}
+        (result,) = route(
+            top,
+            [envelope()],
+            participant="q",
+            tick=0,
+            reducers=plug,
+            transforms={"explode": explode},
+        )
+        self.assertEqual(result["provenance"]["routes"], [1])
+        self.assertEqual(result["provenance"]["topology_digest"], top.hash)
+        self.assertEqual(route(top, [envelope()], participant="q", tick=1), [])
+
+    def test_alphabet_mapping_and_collection_elements(self):
+        src = port("out", "integer", labels=["clear", "alarm"])
+        dest = port("in", "integer", labels=["yes", "no"])
+        spec = wire({"p": src}, dest)
+        spec["routes"][0]["transform"] = {
+            "kind": "relabel",
+            "map": {"clear": "no", "alarm": "yes"},
+        }
+        self.assertEqual(route(Topology(spec), [envelope(payload=1)])[0]["payload"], 0)
+        spec["routes"][0]["transform"]["map"]["clear"] = "yes"
+        with self.assertRaisesRegex(RoutingError, "bijection"):
+            Topology(spec)
+        spec = wire(
+            {"p": port("out", "array", labels=["present", "absent"])},
+            port("in", "array", items="array", reducer="collect"),
+        )
+        with self.assertRaisesRegex(RoutingError, "labels"):
+            Topology(spec)
+        spec["participants"][1]["ports"]["input"]["item_port"] = {
+            "labels": ["present", "absent"]
+        }
+        self.assertEqual(
+            route(Topology(spec), [envelope(payload=[1, 0])])[0]["payload"], [[1, 0]]
+        )
+
+    def test_isolation_from_source_topology_and_output_payload(self):
+        spec = wire({"p": port("out", "object")}, port("in", "object"))
+        top = Topology(spec)
+        spec["routes"][0]["to"] = "absent.receiver"
+        msg = envelope(payload={"choices": [1, 2]})
+        out = route(top, [msg])[0]
+        self.assertEqual(out["provenance"]["input_digests"], [digest(canonical(msg))])
+        out["payload"]["choices"].append(3)
+        self.assertEqual(msg["payload"]["choices"], [1, 2])
+
+    def test_feedback_bounds(self):
+        spec = wire()
+        spec["participants"][0]["ports"]["input"] = port("in")
+        spec["participants"][1]["ports"]["out"] = port("out")
+        back = {"from": "q.out", "to": "p.input"}
+        spec["routes"].append(back)
+        with self.assertRaisesRegex(RoutingError, "delay"):
+            Topology(spec)
+        back["delay"] = 1
+        with self.assertRaisesRegex(RoutingError, "finite"):
+            Topology(spec)
+        spec["max_ticks"] = 2
+        top = Topology(spec)
+        outputs = [{**envelope(), "source": "q.out", "tick": 1}]
+        self.assertEqual(route(top, outputs)[0]["tick"], 2)
+        outputs[0]["tick"] = 2
+        self.assertEqual(route(top, outputs), [])
+
+    def test_model_binding_source_record_and_dimensions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "model.md").write_text("fixture")
+            sha = digest(b"fixture")
+            record = {
+                "schema": "gnn-model-record/v1",
+                "compliant": True,
+                "source": {"sha256": sha},
+                "gnn": {"version": "6.0.0", "commit": READER_COMMIT},
+                "model": {"variables": [{"name": "o", "dimensions": [2]}]},
+            }
+
+            def save():
+                (base / "model.json").write_text(json.dumps(record))
+
+            save()
+            src = port("out", "integer", variable="o", labels=["low", "high"])
+            spec = wire({"p": src}, port("in", "integer", labels=["low", "high"]))
+            spec["participants"][0]["model"] = {
+                "source": "model.md",
+                "record": "model.json",
+                "sha256": sha,
+            }
+            top = Topology(spec, base)
+            self.assertEqual(top.models["p"], sha)
+            self.assertEqual(top.records["p"]["sha256"], digest(canonical(record)))
+            record["extraction"] = {"extra": "different interpreter output"}
+            save()
+            self.assertNotEqual(Topology(spec, base).hash, top.hash)
+            for key, bad in (
+                ("shape", [3]),
+                ("labels", ["L", "M", "H"]),
+                ("axes", ["a", "b"]),
+                ("variable", "z"),
+            ):
+                with self.subTest(key=key), self.assertRaises(RoutingError):
+                    staged = deepcopy(spec)
+                    staged["participants"][0]["ports"]["v"][key] = bad
+                    Topology(staged, base)
+            record["gnn"]["commit"] = "wrong"
+            save()
+            with self.assertRaisesRegex(RoutingError, "pin"):
+                Topology(spec, base)
+            record["gnn"]["commit"] = None
+            save()
+            (base / "model.md").write_text("altered")
+            with self.assertRaisesRegex(RoutingError, "source digest"):
+                Topology(spec, base)
+            record["compliant"] = False
+            save()
+            with self.assertRaisesRegex(RoutingError, "noncompliant"):
+                read_model(None, base / "model.json")
+
+    def test_cli_transport_and_errors(self):
+        top = str(ROOT / "examples/thermometers.json")
+        data = (ROOT / "examples/thermometer-messages.json").read_bytes()
+
+        def call(*args, stdin=b""):
+            return subprocess.run(
+                [sys.executable, "-m", "gnn_router", *args],
+                input=stdin,
+                check=False,
+                capture_output=True,
+            )
+
+        self.assertTrue(json.loads(call("validate", top).stdout)["valid"])
+        trace = json.loads(call("explain", top, "--messages", stdin=data).stdout)
+        actual = call(
+            "route", top, "--participant", "station", "--tick", "0", stdin=data
+        )
+        self.assertEqual(actual.returncode, 0)
+        self.assertEqual(trace["deliveries"], json.loads(actual.stdout))
+        broken = call("route", top, stdin=b'[{"id":"s"}]')
+        self.assertEqual(broken.returncode, 2)
+        self.assertEqual(broken.stdout, b"")
+        self.assertIn("run_id", json.loads(broken.stderr)["error"])
+        for text in ('{"duplicate":1,"duplicate":3}', "NaN", "1e10000"):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                load_json(text)
+
+
+if __name__ == "__main__":
+    unittest.main()

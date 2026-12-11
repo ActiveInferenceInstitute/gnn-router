@@ -1,0 +1,2 @@
+[{"id":"reading-A","run_id":"demo","source":"outdoor.belief","tick":0,"payload":[0.8,0.2]},
+ {"id":"reading-B","run_id":"demo","source":"indoor.belief","tick":0,"payload":[0.4,0.6]}]

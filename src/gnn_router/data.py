@@ -1,0 +1,174 @@
+"""JSON, provenance and model records. Model parsing belongs to GNN's reader."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+READER_RELEASE = "6.0.0"
+READER_COMMIT = "574a43ed25670d52e1e6c0a8418ab25cb2f47041"
+
+
+class RoutingError(ValueError):
+    """Invalid topology, unsafe scientific conversion, or undeliverable batch."""
+
+
+def require(condition, message):
+    if not condition:
+        raise RoutingError(message)
+
+
+def canonical(value):
+    return json.dumps(
+        value,
+        sort_keys=True,
+        ensure_ascii=False,
+        allow_nan=False,
+        separators=(",", ":"),
+    ).encode("utf-8")
+
+
+def digest(value):
+    return "sha256:" + hashlib.sha256(value).hexdigest()
+
+
+def _object(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def load_json(text):
+    def invalid(constant):
+        raise RoutingError(f"invalid JSON number: {constant}")
+
+    value = json.loads(text, parse_constant=invalid, object_pairs_hook=_object)
+    canonical(value)  # also rejects overflowing exponents
+    return value
+
+
+def read_json(path):
+    return load_json(Path(path).read_bytes())
+
+
+def valid_digest(value):
+    return isinstance(value, str) and bool(re.fullmatch(r"sha256:[a-f0-9]{64}", value))
+
+
+def read_model(source, record=None, expected=None):
+    """Read a retained record and/or invoke the operator-selected upstream reader."""
+    if record is not None:
+        result = read_json(record)
+    else:
+        require(source is not None, "model needs source or record")
+        interpreter = os.environ.get("GNN_ROUTER_READER", sys.executable)
+        result_process = subprocess.run(
+            [interpreter, "-m", "gnn.model_record", str(source), "--compact"],
+            capture_output=True,
+            check=False,
+            timeout=60,
+        )
+        require(
+            result_process.returncode == 0,
+            "upstream GNN reader failed or model is noncompliant",
+        )
+        result = load_json(result_process.stdout)
+    require(
+        isinstance(result, dict) and result.get("schema") == "gnn-model-record/v1",
+        "unsupported GNN model record",
+    )
+    reader = result.get("gnn")
+    require(
+        isinstance(reader, dict) and reader.get("version") == READER_RELEASE,
+        f"model record requires upstream GNN {READER_RELEASE}",
+    )
+    require(
+        reader.get("commit") in (None, READER_COMMIT),
+        "model record reader commit differs from the pin",
+    )
+    require(result.get("compliant") is True, "GNN model is noncompliant")
+    identity = result.get("source")
+    require(
+        isinstance(identity, dict) and valid_digest(identity.get("sha256")),
+        "model record needs a source digest",
+    )
+    source_digest = identity["sha256"]
+    if source is not None:
+        require(
+            digest(Path(source).read_bytes()) == source_digest,
+            "model source digest mismatch",
+        )
+    if expected is not None:
+        require(source_digest == expected, "topology model digest mismatch")
+    model = result.get("model")
+    require(
+        isinstance(model, dict) and isinstance(model.get("variables"), list),
+        "model record needs variables",
+    )
+    return result
+
+
+TYPES = {"string", "number", "integer", "boolean", "object", "array", "any"}
+
+
+def numeric(value):
+    return (
+        isinstance(value, (float, int))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+    )
+
+
+def natural(value):
+    return type(value) is int and value >= 0
+
+
+def matches(value, kind):
+    return {
+        "any": True,
+        "string": isinstance(value, str),
+        "number": numeric(value),
+        "integer": type(value) is int,
+        "boolean": type(value) is bool,
+        "array": isinstance(value, list),
+        "object": isinstance(value, dict),
+    }[kind]
+
+
+def check_shape(value, shape):
+    if shape and (not isinstance(value, list) or len(value) != shape[0]):
+        raise RoutingError(f"payload does not match shape {shape}")
+    if shape:
+        for item in value:
+            check_shape(item, shape[1:])
+    elif isinstance(value, list):
+        raise RoutingError("payload exceeds declared rank")
+
+
+def check_payload(value, port):
+    require(matches(value, port["schema"]), f"payload must have type {port['schema']}")
+    if "shape" in port:
+        check_shape(value, port["shape"])
+    if port.get("labels") and isinstance(value, list):
+        require(
+            len(value) == len(port["labels"]),
+            "payload length differs from ordered labels",
+        )
+    if port.get("labels") and port["schema"] == "integer":
+        require(
+            0 <= value < len(port["labels"]),
+            "categorical index outside labeled alphabet",
+        )
+    if "items" in port:
+        require(
+            isinstance(value, list) and all(matches(x, port["items"]) for x in value),
+            f"payload elements must have type {port['items']}",
+        )

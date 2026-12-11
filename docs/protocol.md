@@ -1,0 +1,56 @@
+# Routing model instances and messages
+
+## The process boundary
+
+A topology is JSON with `schema: "gnn-topology/v1"`, a `participants` array, and a `routes` array. Each participant has a unique ASCII identifier and a map of named ports. A route connects one outbound `participant.port` to one inbound `participant.port`. The topology is a separate artifact so one model source can participate in multiple experiments. Upstream `agent_edges` describes structure inside a GNN model. Cross-instance routes are declared explicitly.
+
+An outbound batch is one JSON array. Each envelope has a unique `id` within its `run_id`, a `source` endpoint, nonnegative integer `tick`, and any strict JSON `payload`. `evidence_ids` defaults to the message ID. Participants deriving observations from prior messages should propagate the underlying evidence IDs. The caller submits all ready messages that can reach the same target at the same tick together. The router has no queue between invocations.
+
+`route` emits an array of deliveries on stdout. A delivery retains direct parent message IDs, full input-envelope digests, all underlying evidence IDs, ordered source ports and topology edge indices, and the reduction operation. For multiple sources, `source` names the first source and `provenance.sources` contains every contributor. `id` is the SHA-256 digest of all other canonical delivery fields. The topology receipt binds its full declaration, model source digests and canonical model record digests. Canonical JSON uses sorted object keys, UTF-8, compact separators, finite numbers, and the Python JSON numeric spelling. Replaying identical inputs and pinned, pure plugins reproduces the same IDs.
+
+`route --participant NODE --tick N` selects deliveries for a coordinator while preserving the complete topology digest and edge positions. `explain --messages` gives the selected edges, condition rejections, tick-limit decisions and delivered values. A failure returns status 2 and an error object on stderr. An empty array is a successful routing outcome.
+
+## Scientific port contracts
+
+`schema` is one of `array`, `object`, `string`, `integer`, `number`, `boolean`, or `any`. `shape`, ordered `axes`, first-axis `labels`, `unit` and `clock` refine it. Ordered labels on an integer-valued port describe a zero-based categorical index. Array payloads must match their declared shape and label count. A matching number of labels does not establish matching semantics.
+
+A model participant references an upstream record, Markdown source, or both. Paths resolve relative to the topology. A source plus a record permits independent verification offline. With only a retained record, the source digest is the producer's assertion. The optional `record_sha256` binds the canonical record itself. Records must be compliant, carry the v6.0.0 release identity, and match the pinned commit when the producer reports a revision. Use a VCS-pinned reader to obtain a complete identity. All bound ports name an existing variable. Positive concrete dimensions in the record constrain the declared shape, rank, and alphabet.
+
+```json
+{
+  "id": "observer",
+  "model": {"record": "observer.record.json", "source": "observer.gnn.md"},
+  "ports": {
+    "state": {"direction":"out","schema":"array","variable":"s","shape":[2],
+              "axes":["state"],"labels":["quiet","active"],"clock":"step"}
+  }
+}
+```
+
+## Routes, conditions, and bounded cycles
+
+A missing condition always matches. `"when":{"path":["reading",0,"flag"],"equals":true}` walks object keys and array indices and tests strict JSON equality. Missing paths do not match. A direct route preserves source metadata. Use `"transform":{"kind":"relabel"}` to reorder a labeled vector or translate a categorical index. An optional bijective label `map` names equivalent categories when the two ports use different words, or `"transform":{"kind":"scale","factor":0.01,"offset":0}` for a declared unit conversion. A custom trusted transform owns its explicitly selected conversion.
+
+A route's optional nonnegative `delay` advances logical time. Every feedback cycle needs a positive delay and topology `max_ticks`. The last tick is inclusive. Delivery beyond that horizon is suppressed. A zero-delay edge is valid as part of an acyclic immediate dependency graph.
+
+## Choose the receiving port's reducer
+
+| Reducer | Contract |
+| --- | --- |
+| `single` | Accept one message per run, tick and target. Competing messages produce a diagnostic. |
+| `passthrough` | Deliver each message independently, preserving its provenance. |
+| `collect` | Deliver an array in route declaration order, then source message ID. Declare destination schema `array` and optionally `items`. For labeled or shaped incoming arrays, put their labels, axes and shape under `item_port`. |
+| `mixture` | Mix normalized probability vectors with identical aligned alphabets. Supply nonnegative source `weights` or use equal weights; participating weights are normalized. |
+| `bayes` | Combine a normalized `prior` with nonnegative likelihood vectors over the same hypothesis labels. Declare `independent:true` for conditional independence given the hypothesis. |
+
+The probabilistic reducers reject reused evidence IDs. Bayesian reduction computes in log space and rejects zero total evidence. For example, prior `[0.6,0.4]` with likelihoods `[0.8,0.2]` and `[0.5,1.0]` yields posterior `[0.75,0.25]`. Local posteriors already incorporate their own priors. Send likelihoods explicitly when the chosen operation is Bayes.
+
+## Extend through installed plugins
+
+Operators install a trusted distribution in the router environment. Its entry-point group is `gnn_router.transforms` or `gnn_router.reducers`. Enable installed names with the comma-separated environment variable `GNN_ROUTER_TRANSFORMS` or `GNN_ROUTER_REDUCERS`. A topology cannot enable or import Python code on its own. A configuration object names the operation with `kind` and carries its options.
+
+A transform accepts `(payload, config)` and returns a JSON value. A reducer accepts `(envelopes, config)` and returns a JSON value after receiving a deterministic sequence of transformed messages. The router checks the result against the target port. Embed with `Topology(spec, reducers=functions)` then `route(topology, batch, reducers=functions)`; transforms follow the same interface. Keep plugins pure, identify their version in experiment metadata, and place provider, filesystem and long-running calls in the coordinator's participant adapters.
+
+## Schema artifacts
+
+The installed package carries the Draft 2020-12 schemas for the topology, outbound envelope, and delivered message under `gnn_router/schemas/`. The compiler additionally verifies cross-references, linked scientific metadata, model provenance, cycles, and reduction rules.

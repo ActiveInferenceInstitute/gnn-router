@@ -1,0 +1,11 @@
+{
+  "schema":"gnn-topology/v1",
+  "participants":[
+    {"id":"outdoor","ports":{"belief":{"direction":"out","schema":"array","labels":["cold","warm"]}}},
+    {"id":"indoor","ports":{"belief":{"direction":"out","schema":"array","labels":["warm","cold"]}}},
+    {"id":"station","ports":{"belief":{"direction":"in","schema":"array","labels":["cold","warm"],
+      "reducer":{"kind":"mixture","weights":{"outdoor.belief":3,"indoor.belief":1}}}}}
+  ],
+  "routes":[{"from":"outdoor.belief","to":"station.belief"},
+            {"from":"indoor.belief","to":"station.belief","transform":{"kind":"relabel"}}]
+}

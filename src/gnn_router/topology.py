@@ -1,0 +1,367 @@
+"""Compile declarative port bindings and reject ambiguous or unbounded wiring."""
+
+from __future__ import annotations
+
+import re
+from collections import defaultdict, deque
+from copy import deepcopy
+from pathlib import Path
+
+from .data import TYPES, canonical, digest, natural, numeric, read_model, require
+
+NAME = re.compile(r"[A-Za-z_][A-Za-z_0-9-]*\Z")
+BUILTINS = {"single", "passthrough", "collect", "mixture", "bayes"}
+SEMANTICS = ("shape", "axes", "labels", "unit", "clock")
+
+
+def name(value):
+    return isinstance(value, str) and bool(NAME.fullmatch(value))
+
+
+def reducer(port):
+    value = port.get("reducer", "single")
+    return {"kind": value} if isinstance(value, str) else deepcopy(value)
+
+
+def string_list(value, unique=True):
+    return (
+        isinstance(value, list)
+        and bool(value)
+        and all(isinstance(x, str) and x for x in value)
+        and (not unique or len(set(value)) == len(value))
+    )
+
+
+def _port(port):
+    require(
+        isinstance(port, dict) and port.get("direction") in ("in", "out"),
+        "port needs direction in or out",
+    )
+    require(port.get("schema") in TYPES, "unknown payload schema")
+    if "shape" in port:
+        require(
+            isinstance(port["shape"], list)
+            and all(natural(n) and n > 0 for n in port["shape"]),
+            "shape must be a list of positive dimensions",
+        )
+    for key in ("labels", "axes"):
+        if key in port:
+            require(string_list(port[key]), f"{key} must be unique nonempty strings")
+    if "axes" in port and "shape" in port:
+        require(
+            len(port["axes"]) == len(port["shape"]),
+            "axis count differs from shape rank",
+        )
+    if "labels" in port and port.get("shape"):
+        require(
+            len(port["labels"]) == port["shape"][0],
+            "labels differ from first dimension",
+        )
+    for key in ("unit", "clock"):
+        if key in port:
+            require(
+                isinstance(port[key], str) and port[key],
+                f"{key} must be a nonempty string",
+            )
+    if "items" in port:
+        require(
+            port["schema"] == "array" and port["items"] in TYPES,
+            "invalid array item type",
+        )
+    if "reducer" in port:
+        require(port["direction"] == "in", "only input ports reduce messages")
+    config = reducer(port)
+    require(isinstance(config, dict) and name(config.get("kind")), "invalid reducer")
+    if config["kind"] == "collect":
+        require(port["schema"] == "array", "collect requires an array destination")
+    if config["kind"] in ("mixture", "bayes"):
+        require(
+            port["schema"] == "array" and "labels" in port,
+            "belief reducers need ordered labels",
+        )
+    if config["kind"] == "bayes":
+        prior = config.get("prior")
+        require(
+            config.get("independent") is True,
+            "Bayes requires explicit conditional independence",
+        )
+        require(
+            isinstance(prior, list)
+            and len(prior) == len(port["labels"])
+            and all(numeric(x) and x >= 0 for x in prior)
+            and abs(sum(prior) - 1) < 1e-9,
+            "Bayes requires a normalized prior over the labels",
+        )
+
+
+def _acyclic(nodes, edges):
+    outgoing = defaultdict(list)
+    indegree = dict.fromkeys(nodes, 0)
+    for a, b in edges:
+        outgoing[a].append(b)
+        indegree[b] += 1
+    ready = deque(n for n in nodes if indegree[n] == 0)
+    seen = 0
+    while ready:
+        current = ready.popleft()
+        seen += 1
+        for target in outgoing[current]:
+            indegree[target] -= 1
+            if not indegree[target]:
+                ready.append(target)
+    return seen == len(nodes)
+
+
+def _conversions(src, dst, transform, transforms, *, collect):
+    require(isinstance(transform, dict), "transform must be an object")
+    kind = transform.get("kind", "identity")
+    require(
+        kind in {"identity", "relabel", "scale"} or kind in transforms,
+        f"unknown or unavailable transform {kind}",
+    )
+    if collect:
+        item_contract = dst.get("item_port", {})
+        require(
+            isinstance(item_contract, dict) and "schema" not in item_contract,
+            "collect item_port supplies semantic metadata; use items for item type",
+        )
+        dst = {
+            "schema": dst.get("items", "any"),
+            **item_contract,
+            **{key: dst[key] for key in ("unit", "clock") if key in dst},
+        }
+    wanted = dst["schema"]
+    if kind in transforms:
+        # The explicitly selected trusted adapter owns this conversion. Validate the result at delivery.
+        return
+    require(
+        wanted in ("any", src["schema"])
+        or (src["schema"], wanted) == ("integer", "number"),
+        "port type mismatch",
+    )
+    if kind == "scale":
+        require(
+            src["schema"] in ("number", "integer") and wanted in ("number", "any"),
+            "scale expects numeric scalar to number",
+        )
+        require(
+            src.get("unit") and dst.get("unit"),
+            "scale requires declared source and target units",
+        )
+        require(
+            numeric(transform.get("factor"))
+            and transform["factor"] != 0
+            and numeric(transform.get("offset", 0)),
+            "invalid scale conversion",
+        )
+    if kind == "relabel":
+        before, after = src.get("labels"), dst.get("labels")
+        require(
+            src["schema"] in ("array", "integer") and before and after,
+            "relabel requires ordered source and destination alphabets",
+        )
+        mapping = transform.get("map", {label: label for label in before})
+        require(
+            isinstance(mapping, dict)
+            and set(mapping) == set(before)
+            and all(isinstance(v, str) for v in mapping.values())
+            and set(mapping.values()) == set(after)
+            and len(before) == len(after),
+            "relabel requires a bijection between the complete alphabets",
+        )
+    for key in SEMANTICS:
+        if (kind, key) in {("scale", "unit"), ("relabel", "labels")}:
+            continue
+        require(src.get(key) == dst.get(key), f"{key} mismatch; declare a conversion")
+
+
+class Topology:
+    def __init__(self, spec, directory=".", *, reducers=(), transforms=()):
+        require(
+            isinstance(spec, dict) and spec.get("schema") == "gnn-topology/v1",
+            "unsupported topology schema",
+        )
+        require(
+            not (set(reducers) & BUILTINS), "a plugin may not shadow a built-in reducer"
+        )
+        require(
+            not (set(transforms) & {"identity", "relabel", "scale"}),
+            "a plugin may not shadow a built-in transform",
+        )
+        spec = deepcopy(spec)
+        self.spec = spec
+        self.ports = {}
+        self.models = {}
+        self.records = {}
+        self.nodes = set()
+        parts = spec.get("participants")
+        require(isinstance(parts, list) and parts, "topology needs participants")
+        for part in parts:
+            require(isinstance(part, dict), "participant must be an object")
+            ident = part.get("id")
+            require(
+                name(ident) and ident not in self.nodes,
+                f"invalid or duplicate participant {ident}",
+            )
+            self.nodes.add(ident)
+            ports = part.get("ports")
+            require(isinstance(ports, dict), f"{ident} needs a ports object")
+            model_ref = part.get("model")
+            variables = {}
+            if model_ref is not None:
+                require(isinstance(model_ref, dict), f"invalid model for {ident}")
+                paths = {}
+                for key in ("source", "record"):
+                    if key in model_ref:
+                        require(
+                            isinstance(model_ref[key], str) and model_ref[key],
+                            f"invalid model {key}",
+                        )
+                        paths[key] = Path(directory) / model_ref[key]
+                record = read_model(
+                    paths.get("source"), paths.get("record"), model_ref.get("sha256")
+                )
+                self.models[ident] = record["source"]["sha256"]
+                record_hash = digest(canonical(record))
+                if "record_sha256" in model_ref:
+                    require(
+                        model_ref["record_sha256"] == record_hash,
+                        "retained model record digest mismatch",
+                    )
+                self.records[ident] = {"sha256": record_hash, "gnn": record["gnn"]}
+                for var in record["model"]["variables"]:
+                    require(
+                        isinstance(var, dict)
+                        and isinstance(var.get("name"), str)
+                        and var["name"] not in variables,
+                        f"invalid or duplicate variable in {ident}",
+                    )
+                    variables[var["name"]] = var
+            for key, port in ports.items():
+                require(name(key), f"invalid port name {key}")
+                _port(port)
+                kind = reducer(port)["kind"]
+                require(
+                    kind in BUILTINS or kind in reducers,
+                    f"unknown or unavailable reducer {kind}",
+                )
+                if model_ref is not None:
+                    symbol = port.get("variable")
+                    require(
+                        isinstance(symbol, str) and symbol in variables,
+                        f"{ident}.{key} needs a declared model variable",
+                    )
+                    dims = variables[symbol].get("dimensions")
+                    if (
+                        isinstance(dims, list)
+                        and dims
+                        and all(type(d) is int and d > 0 for d in dims)
+                    ):
+                        if "shape" in port:
+                            require(
+                                port["shape"] == dims,
+                                f"{ident}.{key} differs from model variable shape {dims}",
+                            )
+                        if "axes" in port:
+                            require(
+                                len(port["axes"]) == len(dims),
+                                f"{ident}.{key} axis count differs from model",
+                            )
+                        if "labels" in port:
+                            require(
+                                len(port["labels"]) == dims[0],
+                                f"{ident}.{key} alphabet differs from model",
+                            )
+                        if port["schema"] == "array":
+                            # Keep external source files unchanged while checking incoming data against the actual model.
+                            port = {**port, "shape": dims}
+                self.ports[f"{ident}.{key}"] = port
+
+        self.routes = spec.get("routes")
+        require(isinstance(self.routes, list), "routes must be a list")
+        incoming = defaultdict(list)
+        all_edges, instant = [], []
+        self.outgoing = defaultdict(list)
+        for index, route in enumerate(self.routes):
+            require(isinstance(route, dict), "route must be an object")
+            a, b = route.get("from"), route.get("to")
+            require(
+                isinstance(a, str)
+                and a in self.ports
+                and self.ports[a]["direction"] == "out",
+                f"unknown outbound port {a}",
+            )
+            require(
+                isinstance(b, str)
+                and b in self.ports
+                and self.ports[b]["direction"] == "in",
+                f"unknown inbound port {b}",
+            )
+            delay = route.get("delay", 0)
+            require(natural(delay), "delay must be a nonnegative integer")
+            if "when" in route:
+                when = route["when"]
+                require(
+                    isinstance(when, dict)
+                    and set(when) == {"path", "equals"}
+                    and isinstance(when["path"], list)
+                    and all(isinstance(k, str) or natural(k) for k in when["path"]),
+                    "condition must contain path and equals",
+                )
+            kind = reducer(self.ports[b])["kind"]
+            _conversions(
+                self.ports[a],
+                self.ports[b],
+                route.get("transform", {}),
+                transforms,
+                collect=kind == "collect",
+            )
+            incoming[b].append(a)
+            self.outgoing[a].append((index, route))
+            edge = (a.split(".")[0], b.split(".")[0])
+            all_edges.append(edge)
+            if delay == 0:
+                instant.append(edge)
+        self.max_ticks = spec.get("max_ticks")
+        if "max_ticks" in spec:
+            require(natural(self.max_ticks), "max_ticks must be a nonnegative integer")
+        require(
+            _acyclic(self.nodes, instant), "every cycle needs a positive tick delay"
+        )
+        require(
+            self.max_ticks is not None or _acyclic(self.nodes, all_edges),
+            "feedback requires a finite max_ticks",
+        )
+        for target, sources in incoming.items():
+            config = reducer(self.ports[target])
+            if config["kind"] == "mixture" and "weights" in config:
+                weights = config["weights"]
+                require(
+                    isinstance(weights, dict)
+                    and set(weights) == set(sources)
+                    and all(numeric(x) and x >= 0 for x in weights.values())
+                    and sum(weights.values()) > 0,
+                    f"mixture weights must cover the sources of {target}",
+                )
+        self.hash = digest(
+            canonical(
+                {
+                    "topology": spec,
+                    "model_sources": self.models,
+                    "model_records": self.records,
+                }
+            )
+        )
+
+    def explain(self):
+        return {
+            "schema": "gnn-route-explanation/v1",
+            "topology_digest": self.hash,
+            "models": self.models,
+            "model_records": self.records,
+            "max_ticks": self.max_ticks,
+            "routes": [
+                {**route, "reducer": reducer(self.ports[route["to"]])}
+                for route in self.routes
+            ],
+        }
