@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GNN destination frontier response",
+  "type": "object",
+  "required": [
+    "schema",
+    "runtime",
+    "topology_digest",
+    "frontiers"
+  ],
+  "properties": {
+    "schema": {
+      "const": "gnn-route-batch-result/v1"
+    },
+    "topology_digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "runtime": {
+      "type": "object",
+      "required": [
+        "package",
+        "version",
+        "transforms",
+        "reducers"
+      ]
+    },
+    "frontiers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "participant",
+          "tick",
+          "deliveries"
+        ],
+        "properties": {
+          "participant": {
+            "type": "string"
+          },
+          "tick": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deliveries": {
+            "type": "array",
+            "items": {
+              "$ref": "delivery.schema.json"
+            }
+          }
+        }
+      }
+    }
+  }
+}

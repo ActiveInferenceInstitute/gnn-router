@@ -29,3 +29,5 @@ See the [routing protocol](docs/protocol.md) for model bindings, arrays, evidenc
 ## Local qualification
 
 Run `PYTHON="$(uv python find 3.14)" ./run.sh` on Linux. Repeat with 3.15. Build the wheel and source distribution with `uv build`. The release contains the router and its versioned JSON Schemas.
+
+See [batch routing](docs/batching.md) for running several destinations against one validated topology and plugin set. [Changes](CHANGELOG.md) and [citation metadata](CITATION.cff) accompany the calendar-versioned distributions.
