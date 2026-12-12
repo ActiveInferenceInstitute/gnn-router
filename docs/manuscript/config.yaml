@@ -10,5 +10,6 @@ evidence:
   - scripts/measure_batch.py
   - docs/manuscript/batch-measurement.json
   - examples/reader-profiles/beacon.gnn.md
+  - examples/reader-profiles/beacon-calver-accepted.record.json
   - examples/reader-profiles/beacon-calver-candidate.record.json
   - examples/reader-profiles/beacon-v6.record.json
