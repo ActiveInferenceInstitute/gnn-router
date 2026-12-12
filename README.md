@@ -17,7 +17,7 @@ Two sensors send distributions with opposite label order. One explicit reorder a
 
 ## Connect a GNN model
 
-Produce a model record with the public GNN v6.0.0 reader and reference it together with the original file in the participant's model binding. Ports bind to named variables. To read Markdown directly, set `GNN_ROUTER_READER` to the Python executable of the separately installed GNN v6 reader. Its exact source revision is `574a43ed25670d52e1e6c0a8418ab25cb2f47041`.
+Produce a model record with a qualified GNN reader and reference it together with the original file in the participant's model binding. Ports bind to named variables. To read Markdown directly, set `GNN_ROUTER_READER` to the Python executable of the separately installed reader. The [compatibility fixtures](examples/reader-profiles/README.md) cover both the historical v6.0.0 release and one exact pre-release CalVer source commit.
 
 ```sh
 /path/to/gnn/python -m gnn.model_record sensor.gnn.md --compact > sensor.record.json
