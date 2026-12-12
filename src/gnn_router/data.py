@@ -17,13 +17,15 @@ READER_COMMIT = "574a43ed25670d52e1e6c0a8418ab25cb2f47041"
 
 # Source distributions without PEP 610 metadata produced historical v6 corpus records.
 # Later profiles must pair a qualified release version with its exact source commit.
-# This public-source CalVer candidate has been exercised before a release tag exists.
-# A later release commit requires its own fixture and separate qualification.
+# Each qualified CalVer revision has its own record from the installed reader.
 CALVER_CANDIDATE_VERSION = "2026.12.12"
 CALVER_CANDIDATE_COMMIT = "52872d0d083730a2497264a4e739cd2d80c783ee"
+CALVER_ACCEPTED_COMMIT = "2bb42d5b8acc5ccb20709aa83c9f7832933bbfd5"
 QUALIFIED_READERS = {
     READER_RELEASE: frozenset((None, READER_COMMIT)),
-    CALVER_CANDIDATE_VERSION: frozenset((CALVER_CANDIDATE_COMMIT,)),
+    CALVER_CANDIDATE_VERSION: frozenset(
+        (CALVER_CANDIDATE_COMMIT, CALVER_ACCEPTED_COMMIT)
+    ),
 }
 
 
