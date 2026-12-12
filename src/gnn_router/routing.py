@@ -148,11 +148,14 @@ def route(
         run, source = msg["run_id"], msg["source"]
         src = topology.ports[source]
         evidence = msg.get("evidence_ids", [msg["id"]])
-        for index, link in topology.outgoing[source]:
+        links = (
+            topology.outgoing[source]
+            if participant is None
+            else topology.destination_routes.get((source, participant), ())
+        )
+        for index, link in links:
             target = link["to"]
             tick = msg["tick"] + link.get("delay", 0)
-            if participant is not None and target.split(".")[0] != participant:
-                continue
             if requested_tick is not None and requested_tick != tick:
                 continue
             decision = "deliver"

@@ -10,7 +10,8 @@ from importlib.metadata import entry_points
 from pathlib import Path
 
 from . import __version__
-from .data import canonical, load_json, read_json, read_model, require
+from .batch import route_batch
+from .data import canonical, digest, load_json, read_json, read_model, require
 from .routing import route, validate_envelopes
 from .topology import Topology
 
@@ -19,8 +20,9 @@ def _plugins(category):
     variable = f"GNN_ROUTER_{category.upper()}"
     allowed = {n.strip() for n in os.environ.get(variable, "").split(",") if n.strip()}
     if not allowed:
-        return {}
+        return {}, {}
     result = {}
+    identities = {}
     for plugin in entry_points(group=f"gnn_router.{category}"):
         if plugin.name in allowed:
             require(
@@ -28,8 +30,20 @@ def _plugins(category):
                 f"duplicate installed {category} named {plugin.name}",
             )
             result[plugin.name] = plugin.load()
+            dist = plugin.dist
+            require(
+                dist is not None,
+                f"missing distribution metadata for plugin {plugin.name}",
+            )
+            record = dist.read_text("RECORD")
+            identities[plugin.name] = {
+                "distribution": dist.metadata["Name"],
+                "version": dist.version,
+                "entry_point": plugin.value,
+                "record_sha256": digest(record.encode()) if record else None,
+            }
     require(set(result) == allowed, f"{variable} lists unavailable plugins")
-    return result
+    return result, identities
 
 
 def main(argv=None):
@@ -38,7 +52,7 @@ def main(argv=None):
         "--version", action="version", version=f"%(prog)s {__version__}"
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("validate", "validate-envelopes", "explain", "route"):
+    for name in ("validate", "validate-envelopes", "explain", "route", "route-batch"):
         sub = commands.add_parser(name)
         sub.add_argument("topology", type=Path)
         if name == "route":
@@ -69,7 +83,14 @@ def main(argv=None):
                 else read_model(options.source)
             )
         else:
-            reducers, transforms = _plugins("reducers"), _plugins("transforms")
+            reducers, reducer_ids = _plugins("reducers")
+            transforms, transform_ids = _plugins("transforms")
+            runtime = {
+                "package": "gnn-router",
+                "version": __version__,
+                "reducers": reducer_ids,
+                "transforms": transform_ids,
+            }
             topology = Topology(
                 read_json(options.topology),
                 options.topology.parent,
@@ -79,16 +100,26 @@ def main(argv=None):
             if options.command == "validate":
                 result = {
                     "valid": True,
+                    "runtime": runtime,
                     "schedule": topology.schedule(),
                     "topology_digest": topology.hash,
                     "models": topology.models,
                     "model_records": topology.records,
                     "cir_ownership": topology.ownership,
                 }
+            elif options.command == "route-batch":
+                result = route_batch(
+                    topology,
+                    load_json(sys.stdin.buffer.read()),
+                    runtime,
+                    reducers=reducers,
+                    transforms=transforms,
+                )
             elif options.command == "validate-envelopes":
                 result = validate_envelopes(
                     topology, load_json(sys.stdin.buffer.read())
                 )
+                result["runtime"] = runtime
             elif options.command == "explain" and options.schedule:
                 result = topology.schedule()
             elif options.command == "explain" and not options.messages:
