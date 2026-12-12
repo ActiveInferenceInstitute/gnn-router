@@ -7,3 +7,8 @@ evidence:
   - docs/manuscript/evidence.json
   - scripts/measure.py
   - scripts/plot_evidence.py
+  - scripts/measure_batch.py
+  - docs/manuscript/batch-measurement.json
+  - examples/reader-profiles/beacon.gnn.md
+  - examples/reader-profiles/beacon-calver-candidate.record.json
+  - examples/reader-profiles/beacon-v6.record.json
