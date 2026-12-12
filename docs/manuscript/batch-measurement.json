@@ -6,8 +6,8 @@
   "destinations": 8,
   "identical_deliveries_sha256": "269d3eba59ec642fadbef8288ebcf76a93c0efa6aec4b595d10e6306e8999a06",
   "median_elapsed_ms": {
-    "batch": 75.314,
-    "single": 705.676
+    "batch": 338.167,
+    "single": 2058.993
   },
   "python": "3.14.10",
   "repeats": 3,
