@@ -7,3 +7,5 @@
 | Schedule same-tick participants from another application | [Compiled scheduling ranks](scheduling.md) |
 | Audit a result or regenerate the published measurements | [Reproduction and maintenance](reproduction.md) |
 | Read the scientific assumptions, results and boundaries | [Methods manuscript](manuscript/README.md) |
+
+[Batch routing](batching.md) covers independent destination frontiers, runtime identities and compatibility with single-destination delivery IDs.

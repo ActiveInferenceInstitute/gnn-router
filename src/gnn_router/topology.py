@@ -294,6 +294,7 @@ class Topology:
         incoming = defaultdict(list)
         all_edges, instant = [], []
         self.outgoing = defaultdict(list)
+        self.destination_routes = defaultdict(list)
         for index, route in enumerate(self.routes):
             require(isinstance(route, dict), "route must be an object")
             a, b = route.get("from"), route.get("to")
@@ -331,6 +332,7 @@ class Topology:
             incoming[b].append(a)
             self.outgoing[a].append((index, route))
             edge = (a.split(".")[0], b.split(".")[0])
+            self.destination_routes[a, edge[1]].append((index, route))
             all_edges.append(edge)
             if delay == 0:
                 instant.append(edge)

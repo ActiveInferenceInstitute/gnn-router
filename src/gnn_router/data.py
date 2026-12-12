@@ -15,6 +15,26 @@ READER_RELEASE = "6.0.0"
 READER_COMMIT = "574a43ed25670d52e1e6c0a8418ab25cb2f47041"
 
 
+# Source distributions without PEP 610 metadata produced historical v6 corpus records.
+# Later profiles must pair a qualified release version with its exact source commit.
+QUALIFIED_READERS = {READER_RELEASE: frozenset((None, READER_COMMIT))}
+
+
+def check_reader(identity):
+    require(isinstance(identity, dict), "model record requires a reader identity")
+    release = identity.get("version")
+    require(
+        isinstance(release, str) and release in QUALIFIED_READERS,
+        "model record requires a qualified GNN reader version",
+    )
+    commit = identity.get("commit")
+    require(
+        (commit is None or isinstance(commit, str))
+        and commit in QUALIFIED_READERS[release],
+        "model record reader commit differs from the pin",
+    )
+
+
 class RoutingError(ValueError):
     """Invalid topology, unsafe scientific conversion, or undeliverable batch."""
 
@@ -86,14 +106,7 @@ def read_model(source, record=None, expected=None):
         "unsupported GNN model record",
     )
     reader = result.get("gnn")
-    require(
-        isinstance(reader, dict) and reader.get("version") == READER_RELEASE,
-        f"model record requires upstream GNN {READER_RELEASE}",
-    )
-    require(
-        reader.get("commit") in (None, READER_COMMIT),
-        "model record reader commit differs from the pin",
-    )
+    check_reader(reader)
     require(result.get("compliant") is True, "GNN model is noncompliant")
     identity = result.get("source")
     require(

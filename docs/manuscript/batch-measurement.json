@@ -1,0 +1,17 @@
+{
+  "cli_processes_per_trial": {
+    "batch": 1,
+    "single": 8
+  },
+  "destinations": 8,
+  "identical_deliveries_sha256": "269d3eba59ec642fadbef8288ebcf76a93c0efa6aec4b595d10e6306e8999a06",
+  "median_elapsed_ms": {
+    "batch": 75.314,
+    "single": 705.676
+  },
+  "python": "3.14.10",
+  "repeats": 3,
+  "router_version": "2026.12.12",
+  "system": "Linux",
+  "topology_digest": "sha256:7bf98192acbd8be7f4423403baee59c0368254e548561b15c01a92ad182860e7"
+}
