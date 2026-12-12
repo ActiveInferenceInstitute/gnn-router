@@ -2,9 +2,25 @@
 
 Wire separately authored Generalized Notation Notation models, services, and human participants through named input and output ports. The router validates the topology and turns one batch of outbound messages into a deterministic array of deliveries. It runs on Python 3.14 or later using the standard library.
 
+## Install a release
+
+Use Python 3.14 or 3.15 on Linux and an authenticated GitHub CLI with access
+to [the repository releases](https://github.com/ActiveInferenceInstitute/gnn-router/releases).
+These commands select the latest published release. You can set the tag to
+any published release listed for the repository. The checkout instructions
+below are available before the first release.
+
+```sh
+repo=ActiveInferenceInstitute/gnn-router
+tag="$(gh release view --repo "$repo" --json tagName --jq .tagName)"
+downloads="$(mktemp -d)"
+gh release download "$tag" --repo "$repo" --pattern 'gnn_router-*-py3-none-any.whl' --dir "$downloads"
+uv tool install --python 3.14 --no-index "$downloads"/gnn_router-*-py3-none-any.whl
+```
+
 [Documentation and examples](docs/README.md) · [Methods manuscript](docs/manuscript/README.md)
 
-## Try a weighted belief exchange
+## Try a weighted belief exchange from a checkout
 
 ```sh
 uv tool install --from . gnn-router
@@ -31,3 +47,5 @@ See the [routing protocol](docs/protocol.md) for model bindings, arrays, evidenc
 Run `PYTHON="$(uv python find 3.14)" ./run.sh` on Linux. Repeat with 3.15. Build the wheel and source distribution with `uv build`. The release contains the router and its versioned JSON Schemas.
 
 See [batch routing](docs/batching.md) for running several destinations against one validated topology and plugin set. [Changes](CHANGELOG.md) and [citation metadata](CITATION.cff) accompany the calendar-versioned distributions.
+
+[Contributing](https://github.com/ActiveInferenceInstitute/.github/blob/main/CONTRIBUTING.md) · [Security policy](https://github.com/ActiveInferenceInstitute/.github/blob/main/SECURITY.md)
