@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1060" viewBox="0 0 1000 1060" role="img" aria-labelledby="title">
+<title id="title">GNN Router    /    Evidence transport · Fewer process launches</title>
+<rect x="0" y="0" width="1000" height="1060" rx="0" fill="#F1F5F5"/>
+<rect x="0" y="0" width="1000" height="164" rx="0" fill="#10283D"/>
+<text x="50" y="55" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="700" text-anchor="start" fill="#61E1CA">GNN ROUTER    /    EVIDENCE TRANSPORT</text>
+<text x="950" y="55" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" text-anchor="end" fill="#FFFFFF">04 / 04</text>
+<text x="48" y="125" font-family="DejaVu Sans, sans-serif" font-size="46" font-weight="700" text-anchor="start" fill="#FFFFFF">Fewer process launches</text>
+<text x="50" y="245" font-family="DejaVu Sans, sans-serif" font-size="29" font-weight="400" text-anchor="start" fill="#41576B">8 destinations   /   3 trials   /   Linux</text>
+<text x="50" y="347" font-family="DejaVu Sans, sans-serif" font-size="30" font-weight="700" text-anchor="start" fill="#10283D">Separate routes</text>
+<text x="950" y="347" font-family="DejaVu Sans, sans-serif" font-size="34" font-weight="400" text-anchor="end" fill="#10283D">2,058.993 ms</text>
+<rect x="50" y="377" width="900" height="55" rx="0" fill="#10283D"/>
+<rect x="50" y="469" width="30" height="30" rx="4" fill="#10283D"/>
+<rect x="94" y="469" width="30" height="30" rx="4" fill="#10283D"/>
+<rect x="138" y="469" width="30" height="30" rx="4" fill="#10283D"/>
+<rect x="182" y="469" width="30" height="30" rx="4" fill="#10283D"/>
+<rect x="226" y="469" width="30" height="30" rx="4" fill="#10283D"/>
+<rect x="270" y="469" width="30" height="30" rx="4" fill="#10283D"/>
+<rect x="314" y="469" width="30" height="30" rx="4" fill="#10283D"/>
+<rect x="358" y="469" width="30" height="30" rx="4" fill="#10283D"/>
+<text x="950" y="493" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="400" text-anchor="end" fill="#41576B">CLI processes     8</text>
+<text x="50" y="617" font-family="DejaVu Sans, sans-serif" font-size="30" font-weight="700" text-anchor="start" fill="#087564">Batched routes</text>
+<text x="950" y="617" font-family="DejaVu Sans, sans-serif" font-size="34" font-weight="400" text-anchor="end" fill="#087564">338.167 ms</text>
+<rect x="50" y="647" width="147.815" height="55" rx="0" fill="#087564"/>
+<rect x="50" y="739" width="30" height="30" rx="4" fill="#087564"/>
+<text x="950" y="763" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="400" text-anchor="end" fill="#41576B">CLI processes     1</text>
+<path d="M50 907 L950 907" stroke="#BACCD3" stroke-width="2"/>
+<text x="50" y="963" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#087564">Median elapsed time ratio    6.09 to 1</text>
+<text x="50" y="1012" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="400" text-anchor="start" fill="#41576B">One retained workload with identical delivery digests.</text>
+</svg>

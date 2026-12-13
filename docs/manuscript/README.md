@@ -2,11 +2,21 @@
 
 This methods report evaluates port alignment, evidence reduction and ownership on small inspectable fixtures. Read the [abstract](00_abstract.md), [problem](01_problem.md), [methods](02_methods.md), [results](03_results.md) and [limitations](04_limitations.md). The [reproduction guide](../reproduction.md) regenerates the measurements.
 
-From the checkout root, use the core GNN repository's paper tools on Linux. Set `CORE` to that checkout.
+[Read the five visual pages](../graphical-abstracts.md) · [Configuration](config.yaml) · [References](references.bib)
+
+## Chapters
+
+[Abstract](00_abstract.md) · [What must survive a boundary between two model instances?](01_problem.md) · [Compile endpoint contracts and reduce a complete batch](02_methods.md) · [Label order, evidence interpretation and ownership change the outcome](03_results.md) · [What a routing receipt establishes and how to reproduce it](04_limitations.md)
+
+## Publication
+
+From this repository use a checkout of [GNN core at bd297071](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/tree/bd2970717996472c6441e9820c46907179e57af1) as `CORE`. The [build guide](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/blob/bd2970717996472c6441e9820c46907179e57af1/docs/development/research_papers.md#native-pdf-and-offline-html) covers the required fonts, Pandoc, librsvg, XeLaTeX and the locked [docxology/template checkout](https://github.com/docxology/template/tree/c8f4a979978f103d7ab4631b6fc8a38dee36a34f). Export both `CORE` and `TEMPLATE_ROOT` as absolute paths.
 
 ```sh
-python "$CORE/scripts/research_paper.py" check --repo .
-python "$CORE/scripts/research_paper.py" build --repo . --out build/paper
+PY="$TEMPLATE_ROOT/.venv/bin/python"
+PYTHONPATH="$CORE/scripts" "$PY" scripts/illustrate.py --check
+"$PY" "$CORE/scripts/research_paper.py" check --repo .
+"$PY" "$CORE/scripts/research_paper.py" build --repo . --out build/paper
 ```
 
-The output contains the PDF, offline HTML and a manifest of input and output digests. The [references](references.bib), [configuration](config.yaml) and [evidence](evidence.json) travel with the manuscript.
+Open `build/paper/paper.pdf` and `build/paper/index.html` offline. Verify the cover, the four captioned illustrations, contents and body in sequence in the PDF. The HTML includes the same five images. Compare the recorded inputs, template revision and output digests in `build/paper/manifest.json` when sharing the files.
