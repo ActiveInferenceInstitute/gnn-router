@@ -1,0 +1,52 @@
+{
+  "schema": "aii-host-skill-bundle/v1",
+  "host_repository": "ActiveInferenceInstitute/gnn-router",
+  "host_baseline": "6f2a5146aa7cd8205f8ba586e77dd681d7097b51",
+  "skills_source": {
+    "repository": "ActiveInferenceInstitute/aii-active-inference-skills",
+    "commit": "a51b4323f4aab07011948cb223203b9410a256e5"
+  },
+  "selected_ids": [
+    "aii-reproduce-artifact",
+    "aii-trace-research-claim",
+    "aii-validate-gnn",
+    "aii-validate-gnn-model-record"
+  ],
+  "selection": {
+    "repository": "ActiveInferenceInstitute/gnn-router",
+    "revision": "41ac8f1b6983fbe1f797afee4d5c1bf0d4cac2d0",
+    "url": "https://github.com/ActiveInferenceInstitute/gnn-router/blob/41ac8f1b6983fbe1f797afee4d5c1bf0d4cac2d0/docs/protocol.md",
+    "direct_skills": [
+      "aii-reproduce-artifact",
+      "aii-validate-gnn-model-record"
+    ],
+    "prerequisite_skills": [
+      "aii-trace-research-claim",
+      "aii-validate-gnn"
+    ],
+    "routes": [
+      {
+        "route_id": "gnn-router-weighted-beliefs",
+        "revision": "41ac8f1b6983fbe1f797afee4d5c1bf0d4cac2d0",
+        "url": "https://github.com/ActiveInferenceInstitute/gnn-router/blob/41ac8f1b6983fbe1f797afee4d5c1bf0d4cac2d0/README.md",
+        "runtime": "local",
+        "skills": [
+          "aii-reproduce-artifact"
+        ],
+        "qualification": "reference",
+        "run_ids": []
+      },
+      {
+        "route_id": "repo-1493329889",
+        "revision": "41ac8f1b6983fbe1f797afee4d5c1bf0d4cac2d0",
+        "url": "https://github.com/ActiveInferenceInstitute/gnn-router/blob/41ac8f1b6983fbe1f797afee4d5c1bf0d4cac2d0/docs/protocol.md",
+        "runtime": null,
+        "skills": [
+          "aii-validate-gnn-model-record"
+        ],
+        "qualification": "reference",
+        "run_ids": []
+      }
+    ]
+  }
+}
