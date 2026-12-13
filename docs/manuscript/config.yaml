@@ -13,3 +13,19 @@ evidence:
   - examples/reader-profiles/beacon-calver-accepted.record.json
   - examples/reader-profiles/beacon-calver-candidate.record.json
   - examples/reader-profiles/beacon-v6.record.json
+  - scripts/illustrate.py
+front_matter:
+  - image: figures/cover.svg
+    alt: Each of 100 strands represents one percentage point of the pooled mass. Three quarters end at cold.
+  - image: figures/alignment.svg
+    heading: Label alignment
+    alt: The two indoor coordinates exchange positions so the station can read cold first.
+  - image: figures/reducers.svg
+    heading: Pooling and conditioning
+    alt: Pooling gives cold a probability of 0.75. A uniform prior and conditionally independent readings give six sevenths.
+  - image: figures/identity.svg
+    heading: Schedule and delivery identity
+    alt: Two sources at rank zero feed one station at rank one. Three negative controls fail as expected.
+  - image: figures/batch.svg
+    heading: Routing eight destinations
+    alt: Batched and separate routes deliver the same ordered IDs with one and eight process launches respectively.

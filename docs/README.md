@@ -9,3 +9,5 @@
 | Read the scientific assumptions, results and boundaries | [Methods manuscript](manuscript/README.md) |
 
 [Batch routing](batching.md) covers independent destination frontiers, runtime identities and compatibility with single-destination delivery IDs.
+
+[Graphical abstracts and source data](graphical-abstracts.md) · [Rebuild the paper](manuscript/README.md#publication)

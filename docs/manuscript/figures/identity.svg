@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1060" viewBox="0 0 1000 1060" role="img" aria-labelledby="title">
+<title id="title">GNN Router    /    Evidence transport · One batch, one identity</title>
+<rect x="0" y="0" width="1000" height="1060" rx="0" fill="#F1F5F5"/>
+<rect x="0" y="0" width="1000" height="164" rx="0" fill="#10283D"/>
+<text x="50" y="55" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="700" text-anchor="start" fill="#61E1CA">GNN ROUTER    /    EVIDENCE TRANSPORT</text>
+<text x="950" y="55" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" text-anchor="end" fill="#FFFFFF">03 / 04</text>
+<text x="48" y="125" font-family="DejaVu Sans, sans-serif" font-size="46" font-weight="700" text-anchor="start" fill="#FFFFFF">One batch, one identity</text>
+<path d="M330 272 C500 272 500 342 670 342" fill="none" stroke="#087564" stroke-width="6"/>
+<rect x="50" y="225" width="310" height="94" rx="9" fill="#10283D"/>
+<text x="205" y="281" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="400" text-anchor="middle" fill="#FFFFFF">outdoor   ·   rank 0</text>
+<path d="M330 412 C500 412 500 342 670 342" fill="none" stroke="#087564" stroke-width="6"/>
+<rect x="50" y="365" width="310" height="94" rx="9" fill="#10283D"/>
+<text x="205" y="421" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="400" text-anchor="middle" fill="#FFFFFF">indoor   ·   rank 0</text>
+<rect x="641" y="295" width="309" height="94" rx="9" fill="#087564"/>
+<text x="795" y="352" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="400" text-anchor="middle" fill="#FFFFFF">station   ·   rank 1</text>
+<text x="50" y="550" font-family="DejaVu Sans, sans-serif" font-size="30" font-weight="700" text-anchor="start" fill="#10283D">Reversing input order preserves the delivery ID.</text>
+<path d="M50 600 L950 600" stroke="#BACCD3" stroke-width="2"/>
+<text x="50" y="676" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="400" text-anchor="start" fill="#10283D">Missing label conversion</text>
+<text x="950" y="676" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="700" text-anchor="end" fill="#A3411D">REFUSED</text>
+<text x="50" y="760" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="400" text-anchor="start" fill="#10283D">Repeated Bayesian evidence ID</text>
+<text x="950" y="760" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="700" text-anchor="end" fill="#A3411D">REFUSED</text>
+<text x="50" y="844" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="400" text-anchor="start" fill="#10283D">Action assigned to the wrong agent</text>
+<text x="950" y="844" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="700" text-anchor="end" fill="#A3411D">REFUSED</text>
+<path d="M50 907 L950 907" stroke="#BACCD3" stroke-width="2"/>
+<text x="50" y="963" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#087564">Stable ordering does not certify the source.</text>
+<text x="50" y="1012" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="400" text-anchor="start" fill="#41576B">Delivery fingerprint     sha256:83a0f1ab8ee29c029bff39af…</text>
+</svg>
