@@ -49,3 +49,7 @@ Run `PYTHON="$(uv python find 3.14)" ./run.sh` on Linux. Repeat with 3.15. Build
 See [batch routing](docs/batching.md) for running several destinations against one validated topology and plugin set. [Changes](CHANGELOG.md) and [citation metadata](CITATION.cff) accompany the calendar-versioned distributions.
 
 [Contributing](https://github.com/ActiveInferenceInstitute/.github/blob/main/CONTRIBUTING.md) · [Security policy](https://github.com/ActiveInferenceInstitute/.github/blob/main/SECURITY.md)
+
+## Active Inference Skills
+
+See the [repository skill bundle](skills/README.md) for portable procedures, their source revisions, and installation instructions.
