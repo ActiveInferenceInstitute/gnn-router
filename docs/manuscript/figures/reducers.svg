@@ -1,30 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1060" viewBox="0 0 1000 1060" role="img" aria-labelledby="title">
 <title id="title">GNN Router    /    Evidence transport · The same pair, two questions</title>
-<rect x="0" y="0" width="1000" height="1060" rx="0" fill="#F1F5F5"/>
-<rect x="0" y="0" width="1000" height="164" rx="0" fill="#10283D"/>
-<text x="50" y="55" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="700" text-anchor="start" fill="#61E1CA">GNN ROUTER    /    EVIDENCE TRANSPORT</text>
-<text x="950" y="55" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" text-anchor="end" fill="#FFFFFF">02 / 04</text>
-<text x="48" y="125" font-family="DejaVu Sans, sans-serif" font-size="46" font-weight="700" text-anchor="start" fill="#FFFFFF">The same pair, two questions</text>
-<text x="50" y="232" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#087564">COLD    /    LEFT</text>
-<text x="950" y="232" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="700" text-anchor="end" fill="#A3411D">WARM    /    RIGHT</text>
-<text x="50" y="312" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#10283D">Outdoor</text>
-<text x="950" y="312" font-family="DejaVu Sans, sans-serif" font-size="29" font-weight="400" text-anchor="end" fill="#10283D">0.800    /    0.200</text>
-<rect x="50" y="331" width="900" height="40" rx="0" fill="#FFBC62"/>
-<rect x="50" y="331" width="720" height="40" rx="0" fill="#087564"/>
-<text x="50" y="458" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#10283D">Indoor, aligned</text>
-<text x="950" y="458" font-family="DejaVu Sans, sans-serif" font-size="29" font-weight="400" text-anchor="end" fill="#10283D">0.600    /    0.400</text>
-<rect x="50" y="477" width="900" height="40" rx="0" fill="#FFBC62"/>
-<rect x="50" y="477" width="540" height="40" rx="0" fill="#087564"/>
-<path d="M50 556 L950 556" stroke="#BACCD3" stroke-width="2"/>
-<text x="50" y="637" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#10283D">Weighted mean  (3 to 1)</text>
-<text x="950" y="637" font-family="DejaVu Sans, sans-serif" font-size="29" font-weight="400" text-anchor="end" fill="#10283D">0.750    /    0.250</text>
-<rect x="50" y="656" width="900" height="40" rx="0" fill="#FFBC62"/>
-<rect x="50" y="656" width="675" height="40" rx="0" fill="#087564"/>
-<text x="50" y="794" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#10283D">Normalized product</text>
-<text x="950" y="794" font-family="DejaVu Sans, sans-serif" font-size="29" font-weight="400" text-anchor="end" fill="#10283D">0.857    /    0.143</text>
-<rect x="50" y="813" width="900" height="40" rx="0" fill="#FFBC62"/>
-<rect x="50" y="813" width="771.429" height="40" rx="0" fill="#087564"/>
-<path d="M50 907 L950 907" stroke="#BACCD3" stroke-width="2"/>
-<text x="50" y="963" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#087564">Only the product uses conditional independence.</text>
-<text x="50" y="1012" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="400" text-anchor="start" fill="#41576B">The modeler supplies this assumption and a uniform prior.</text>
+<rect x="0" y="0" width="1000" height="1060" rx="0" fill="#f8f8f8"/>
+<rect x="0" y="0" width="1000" height="164" rx="0" fill="#141414"/>
+<text x="50" y="55" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="700" text-anchor="start" fill="#f3f3f3">GNN ROUTER    /    EVIDENCE TRANSPORT</text>
+<text x="950" y="55" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" text-anchor="end" fill="#ffffff">02 / 04</text>
+<text x="48" y="125" font-family="DejaVu Sans, sans-serif" font-size="46" font-weight="700" text-anchor="start" fill="#ffffff">The same pair, two questions</text>
+<text x="50" y="232" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#292929">COLD    /    LEFT</text>
+<text x="950" y="232" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="700" text-anchor="end" fill="#676767">WARM    /    RIGHT</text>
+<text x="50" y="312" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#141414">Outdoor</text>
+<text x="950" y="312" font-family="DejaVu Sans, sans-serif" font-size="29" font-weight="400" text-anchor="end" fill="#141414">0.800    /    0.200</text>
+<rect x="50" y="331" width="900" height="40" rx="0" fill="#a8a8a8"/>
+<rect x="50" y="331" width="720" height="40" rx="0" fill="#292929"/>
+<text x="50" y="458" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#141414">Indoor, aligned</text>
+<text x="950" y="458" font-family="DejaVu Sans, sans-serif" font-size="29" font-weight="400" text-anchor="end" fill="#141414">0.600    /    0.400</text>
+<rect x="50" y="477" width="900" height="40" rx="0" fill="#a8a8a8"/>
+<rect x="50" y="477" width="540" height="40" rx="0" fill="#292929"/>
+<path d="M50 556 L950 556" stroke="#bcbcbc" stroke-width="2"/>
+<text x="50" y="637" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#141414">Weighted mean  (3 to 1)</text>
+<text x="950" y="637" font-family="DejaVu Sans, sans-serif" font-size="29" font-weight="400" text-anchor="end" fill="#141414">0.750    /    0.250</text>
+<rect x="50" y="656" width="900" height="40" rx="0" fill="#a8a8a8"/>
+<rect x="50" y="656" width="675" height="40" rx="0" fill="#292929"/>
+<text x="50" y="794" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#141414">Normalized product</text>
+<text x="950" y="794" font-family="DejaVu Sans, sans-serif" font-size="29" font-weight="400" text-anchor="end" fill="#141414">0.857    /    0.143</text>
+<rect x="50" y="813" width="900" height="40" rx="0" fill="#a8a8a8"/>
+<rect x="50" y="813" width="771.429" height="40" rx="0" fill="#292929"/>
+<path d="M50 907 L950 907" stroke="#bcbcbc" stroke-width="2"/>
+<text x="50" y="963" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#292929">Only the product uses conditional independence.</text>
+<text x="50" y="1012" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="400" text-anchor="start" fill="#505050">The modeler supplies this assumption and a uniform prior.</text>
 </svg>
