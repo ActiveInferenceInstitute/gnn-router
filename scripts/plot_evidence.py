@@ -25,8 +25,8 @@ names = [row["source"].split(".")[0].capitalize() for row in evidence["inputs"]]
 fig, ax = plt.subplots(figsize=(6.5, 2.2), layout="constrained")
 fig.patch.set_facecolor("white")
 for i, (left, right) in enumerate(rows):
-    ax.barh(i, left, color="#12685a", height=0.57)
-    ax.barh(i, right, left=left, color="#c7dce8", height=0.57)
+    ax.barh(i, left, color="#202020", height=0.57)
+    ax.barh(i, right, left=left, color="#dedede", height=0.57)
     ax.text(
         left / 2,
         i,
@@ -42,7 +42,7 @@ for i, (left, right) in enumerate(rows):
         f"{labels[1]} {right:.2f}",
         ha="center",
         va="center",
-        color="#102d3a",
+        color="#141414",
         fontsize=10,
     )
 ax.set_yticks(range(len(rows)), names)
