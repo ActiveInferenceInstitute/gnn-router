@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1060" viewBox="0 0 1000 1060" role="img" aria-labelledby="title">
+<title id="title">GNN Router    /    Evidence transport · Position changes meaning</title>
+<rect x="0" y="0" width="1000" height="1060" rx="0" fill="#F1F5F5"/>
+<rect x="0" y="0" width="1000" height="164" rx="0" fill="#10283D"/>
+<text x="50" y="55" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="700" text-anchor="start" fill="#61E1CA">GNN ROUTER    /    EVIDENCE TRANSPORT</text>
+<text x="950" y="55" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" text-anchor="end" fill="#FFFFFF">01 / 04</text>
+<text x="48" y="125" font-family="DejaVu Sans, sans-serif" font-size="46" font-weight="700" text-anchor="start" fill="#FFFFFF">Position changes meaning</text>
+<text x="50" y="243" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#41576B">INDOOR SOURCE</text>
+<text x="950" y="243" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="700" text-anchor="end" fill="#41576B">STATION TARGET</text>
+<path d="M297 355 C500 355 500 575 703 575" fill="none" stroke="#FFFFFF" stroke-width="40"/>
+<path d="M297 355 C500 355 500 575 703 575" fill="none" stroke="#A3411D" stroke-width="18"/>
+<rect x="50" y="299" width="249" height="112" rx="12" fill="#A3411D"/>
+<text x="174" y="365" font-family="DejaVu Sans, sans-serif" font-size="32" font-weight="700" text-anchor="middle" fill="#FFFFFF">warm  0.4</text>
+<rect x="701" y="519" width="249" height="112" rx="12" fill="#A3411D"/>
+<text x="825" y="585" font-family="DejaVu Sans, sans-serif" font-size="32" font-weight="700" text-anchor="middle" fill="#FFFFFF">warm  0.4</text>
+<path d="M297 575 C500 575 500 355 703 355" fill="none" stroke="#FFFFFF" stroke-width="40"/>
+<path d="M297 575 C500 575 500 355 703 355" fill="none" stroke="#087564" stroke-width="18"/>
+<rect x="50" y="519" width="249" height="112" rx="12" fill="#087564"/>
+<text x="174" y="585" font-family="DejaVu Sans, sans-serif" font-size="32" font-weight="700" text-anchor="middle" fill="#FFFFFF">cold  0.6</text>
+<rect x="701" y="299" width="249" height="112" rx="12" fill="#087564"/>
+<text x="825" y="365" font-family="DejaVu Sans, sans-serif" font-size="32" font-weight="700" text-anchor="middle" fill="#FFFFFF">cold  0.6</text>
+<text x="50" y="740" font-family="DejaVu Sans, sans-serif" font-size="32" font-weight="700" text-anchor="start" fill="#10283D">Cold probability by input</text>
+<text x="50" y="812" font-family="DejaVu Sans, sans-serif" font-size="34" font-weight="400" text-anchor="start" fill="#087564">Outdoor   0.80                 Indoor   0.60</text>
+<path d="M50 907 L950 907" stroke="#BACCD3" stroke-width="2"/>
+<text x="50" y="963" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#087564">Match each probability to its label.</text>
+<text x="50" y="1012" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="400" text-anchor="start" fill="#41576B">Taking slot zero as cold would substitute 0.40 for 0.60 indoors.</text>
+</svg>
