@@ -1,22 +1,17 @@
 {
-  "schema": "aii-host-skill-bundle/v1",
+  "host_baseline": "7faa016814337ead397dac2b3a174cec2c2caf70",
   "host_repository": "ActiveInferenceInstitute/gnn-router",
-  "host_baseline": "6f2a5146aa7cd8205f8ba586e77dd681d7097b51",
-  "skills_source": {
-    "repository": "ActiveInferenceInstitute/aii-active-inference-skills",
-    "commit": "a51b4323f4aab07011948cb223203b9410a256e5"
-  },
+  "schema": "aii-host-skill-bundle/v1",
   "selected_ids": [
+    "aii-check-gnn-belief-routing",
     "aii-reproduce-artifact",
     "aii-trace-research-claim",
     "aii-validate-gnn",
     "aii-validate-gnn-model-record"
   ],
   "selection": {
-    "repository": "ActiveInferenceInstitute/gnn-router",
-    "revision": "41ac8f1b6983fbe1f797afee4d5c1bf0d4cac2d0",
-    "url": "https://github.com/ActiveInferenceInstitute/gnn-router/blob/41ac8f1b6983fbe1f797afee4d5c1bf0d4cac2d0/docs/protocol.md",
     "direct_skills": [
+      "aii-check-gnn-belief-routing",
       "aii-reproduce-artifact",
       "aii-validate-gnn-model-record"
     ],
@@ -24,29 +19,39 @@
       "aii-trace-research-claim",
       "aii-validate-gnn"
     ],
+    "repository": "ActiveInferenceInstitute/gnn-router",
+    "revision": "41ac8f1b6983fbe1f797afee4d5c1bf0d4cac2d0",
     "routes": [
       {
-        "route_id": "gnn-router-weighted-beliefs",
+        "qualification": "pass",
         "revision": "41ac8f1b6983fbe1f797afee4d5c1bf0d4cac2d0",
-        "url": "https://github.com/ActiveInferenceInstitute/gnn-router/blob/41ac8f1b6983fbe1f797afee4d5c1bf0d4cac2d0/README.md",
+        "route_id": "gnn-router-weighted-beliefs",
+        "run_ids": [
+          "gnn-router-thermometer-controls"
+        ],
         "runtime": "local",
         "skills": [
+          "aii-check-gnn-belief-routing",
           "aii-reproduce-artifact"
         ],
-        "qualification": "reference",
-        "run_ids": []
+        "url": "https://github.com/ActiveInferenceInstitute/gnn-router/blob/41ac8f1b6983fbe1f797afee4d5c1bf0d4cac2d0/README.md"
       },
       {
-        "route_id": "repo-1493329889",
+        "qualification": "reference",
         "revision": "41ac8f1b6983fbe1f797afee4d5c1bf0d4cac2d0",
-        "url": "https://github.com/ActiveInferenceInstitute/gnn-router/blob/41ac8f1b6983fbe1f797afee4d5c1bf0d4cac2d0/docs/protocol.md",
+        "route_id": "repo-1493329889",
+        "run_ids": [],
         "runtime": null,
         "skills": [
           "aii-validate-gnn-model-record"
         ],
-        "qualification": "reference",
-        "run_ids": []
+        "url": "https://github.com/ActiveInferenceInstitute/gnn-router/blob/41ac8f1b6983fbe1f797afee4d5c1bf0d4cac2d0/docs/protocol.md"
       }
-    ]
+    ],
+    "url": "https://github.com/ActiveInferenceInstitute/gnn-router/blob/41ac8f1b6983fbe1f797afee4d5c1bf0d4cac2d0/docs/protocol.md"
+  },
+  "skills_source": {
+    "commit": "bf2042e70430b9ec5787559c7fca26b87d3c15aa",
+    "repository": "ActiveInferenceInstitute/aii-active-inference-skills"
   }
 }
