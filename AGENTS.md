@@ -4,10 +4,12 @@ The [weighted exchange](README.md#try-a-weighted-belief-exchange-from-a-checkout
 checks both coordinate order and pooling. The [protocol](docs/protocol.md)
 defines who may send each envelope and how the router selects its destinations.
 
-## Validate the wire contract
+## Qualify changes locally
 
-Run from a Linux checkout with both interpreters. The script runs unit
-tests, validates the thermometer topology and routes its messages.
+Ordinary pull requests use the local gate on the exact candidate commit.
+Include the commit SHA, Python versions and command results in the pull
+request. Run from a Linux checkout with both interpreters. The script runs
+unit tests, validates the thermometer topology and routes its messages.
 
 ```sh
 PYTHON="$(uv python find 3.14)" ./run.sh
