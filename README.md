@@ -2,13 +2,21 @@
 
 Wire separately authored Generalized Notation Notation models, services, and human participants through named input and output ports. The router validates the topology and turns one batch of outbound messages into a deterministic array of deliveries. It runs on Python 3.14 or later using the standard library.
 
+[Try two thermometers](#try-a-weighted-belief-exchange-from-a-checkout) · [Check model bindings](#connect-a-gnn-model) · [Read the protocol](docs/protocol.md)
+
+Use the router to decide where a batch goes and how messages combine.
+For a running experiment with retries and a journal, use
+[gnn-orchestrate](https://github.com/ActiveInferenceInstitute/gnn-orchestrate).
+To inspect the declared routes before any delivery, use
+[gnn-viz](https://github.com/ActiveInferenceInstitute/gnn-viz).
+
 ## Install a release
 
 Use Python 3.14 or 3.15 on Linux and an authenticated GitHub CLI with access
 to [the repository releases](https://github.com/ActiveInferenceInstitute/gnn-router/releases).
-These commands select the latest published release. You can set the tag to
-any published release listed for the repository. The checkout instructions
-below are available before the first release.
+The commands below select the latest wheel. To reproduce a study, set
+`tag` to its published tag before downloading. Keep the tag and the wheel
+digest with the result. Checkout examples use files from this repository.
 
 ```sh
 repo=ActiveInferenceInstitute/gnn-router
@@ -23,13 +31,22 @@ uv tool install --python 3.14 --no-index "$downloads"/gnn_router-*-py3-none-any.
 ## Try a weighted belief exchange from a checkout
 
 ```sh
-uv tool install --from . gnn-router
-gnn-router validate examples/thermometers.json
-gnn-router explain examples/thermometers.json --messages < examples/thermometer-messages.json
-gnn-router route examples/thermometers.json < examples/thermometer-messages.json
+uv sync --locked --python 3.14
+uv run --locked gnn-router validate examples/thermometers.json
+uv run --locked gnn-router explain examples/thermometers.json --messages < examples/thermometer-messages.json
+uv run --locked gnn-router route examples/thermometers.json < examples/thermometer-messages.json
 ```
 
-Two sensors send distributions with opposite label order. One explicit reorder aligns them before a 3:1 weighted mixture. The station receives probabilities 0.75 for cold and 0.25 for warm, both evidence IDs, and a hash covering the delivery. To integrate likelihood messages with an explicit prior, use the Bayesian reducer in the [protocol guide](docs/protocol.md).
+Check the single delivery to `station.belief` at tick zero. The
+[topology](examples/thermometers.json) puts cold first at the station.
+The [messages](examples/thermometer-messages.json) put cold first outdoors
+and second indoors. Relabeling therefore gives a cold probability of
+`(3 × 0.8 + 0.6) / 4 = 0.75`. The warm coordinate rounds to 0.25.
+
+Inspect `parents` and `evidence_ids` for both readings. The router reports
+a successful empty batch as `[]`. For invalid input check the exit code
+and standard error before consuming stdout. See the [protocol](docs/protocol.md)
+for the different assumptions behind Bayesian likelihood reduction.
 
 ## Connect a GNN model
 
