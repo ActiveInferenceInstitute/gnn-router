@@ -12,8 +12,8 @@ Let $j_s$ be the probability of both readings given state $s$, and let $a_s,b_s$
 
 $$
 j_s,\quad a_s-j_s,\quad b_s-j_s,\quad 1-a_s-b_s+j_s.
-$$
+$$ {#eq:correlated-sensor-joint}
 
-Nonnegativity gives $\max(0,a_s+b_s-1)\leq j_s\leq\min(a_s,b_s)$. These bounds are sharp because the displayed cells construct a joint distribution for every value in the interval. For cold we get $[0.4,0.6]$ and for warm $[0,0.2]$. With equal prior mass, the posterior $j_{\mathrm{cold}}/(j_{\mathrm{cold}}+j_{\mathrm{warm}})$ therefore ranges from $2/3$ to $1$. The independent model picks the single point $0.48/(0.48+0.08)=6/7$.
+Nonnegativity of the four cells in [@eq:correlated-sensor-joint] gives $\max(0,a_s+b_s-1)\leq j_s\leq\min(a_s,b_s)$. These bounds are sharp because the displayed cells construct a joint distribution for every value in the interval. For cold we get $[0.4,0.6]$ and for warm $[0,0.2]$. With equal prior mass, the posterior $j_{\mathrm{cold}}/(j_{\mathrm{cold}}+j_{\mathrm{warm}})$ therefore ranges from $2/3$ to $1$. The independent model picks the single point $0.48/(0.48+0.08)=6/7$.
 
 This interval is an identification result for the stated marginals. It is unrelated to sampling error or confidence levels. Distinct evidence identifiers can prevent duplicate deliveries while leaving the joint noise law unidentified.
