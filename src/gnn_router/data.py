@@ -142,11 +142,18 @@ TYPES = {"string", "number", "integer", "boolean", "object", "array", "any"}
 
 
 def numeric(value):
-    return (
-        isinstance(value, (float, int))
-        and not isinstance(value, bool)
-        and math.isfinite(value)
-    )
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        # Some JSON integers exceed the range used by the floating-point reducers.
+        return False
+
+
+def normalized(row):
+    """Rounding tolerance applies to the sum, never to an individual coordinate."""
+    return all(numeric(x) and 0 <= x <= 1 for x in row) and abs(math.fsum(row) - 1) < 1e-9
 
 
 def natural(value):

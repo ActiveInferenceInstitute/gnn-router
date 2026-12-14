@@ -7,7 +7,7 @@ from collections import defaultdict, deque
 from copy import deepcopy
 from pathlib import Path
 
-from .data import TYPES, canonical, digest, natural, numeric, read_model, require
+from .data import TYPES, canonical, digest, natural, normalized, numeric, read_model, require
 from .ownership import bind_agent, bind_slot, index_projections
 
 NAME = re.compile(r"[A-Za-z_][A-Za-z_0-9-]*\Z")
@@ -89,8 +89,7 @@ def _port(port):
         require(
             isinstance(prior, list)
             and len(prior) == len(port["labels"])
-            and all(numeric(x) and x >= 0 for x in prior)
-            and abs(sum(prior) - 1) < 1e-9,
+            and normalized(prior),
             "Bayes requires a normalized prior over the labels",
         )
 

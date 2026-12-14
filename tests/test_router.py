@@ -94,6 +94,34 @@ class RouterTests(unittest.TestCase):
             len(route(Topology(spec), [data[0], {**data[0], "run_id": "another"}])), 2
         )
 
+    def test_probability_coordinates_and_unnormalized_likelihoods(self):
+        prior = {"kind": "bayes", "independent": True, "prior": [1 + 5e-10, 0]}
+        labels = ["low", "high"]
+        config = wire(
+            {"p": port("out", "array", labels=labels)},
+            port("in", "array", labels=labels, reducer=prior),
+        )
+        with self.assertRaisesRegex(RoutingError, "normalized"):
+            Topology(config)
+        prior["prior"] = [0.5, 0.5]
+        (posterior,) = route(Topology(config), [envelope("p", [3, 1])])
+        self.assertAlmostEqual(posterior["payload"][0], 0.75)
+
+    def test_mixture_tolerance_applies_to_total_only(self):
+        labels = ["low", "high"]
+        top = Topology(
+            wire(
+                {"p": port("out", "array", labels=labels)},
+                port("in", "array", labels=labels, reducer={"kind": "mixture"}),
+            )
+        )
+        for row in ([1 + 5e-10, 0], [10**400, 0], [True, 0], [1, -5e-10]):
+            with self.subTest(row=row), self.assertRaises(RoutingError):
+                route(top, [envelope("p", row)])
+        for valid in ([0.5, 0.5000000005], [1, 0]):
+            (receipt,) = route(top, [envelope("p", valid)])
+            self.assertEqual(receipt["payload"], valid)
+
     def test_probabilistic_reducers(self):
         r = {"kind": "bayes", "prior": [0.5, 0.5], "independent": True}
         src = {p: port("out", "array", labels=["low", "high"]) for p in ("p", "a")}
