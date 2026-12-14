@@ -47,6 +47,14 @@ A coordinator can read the participant ranks from `gnn-router explain TOPOLOGY -
 | `mixture` | Mix normalized probability vectors with identical aligned alphabets. Supply nonnegative source `weights` or use equal weights; participating weights are normalized. |
 | `bayes` | Combine a normalized `prior` with nonnegative likelihood vectors over the same hypothesis labels. Declare `independent:true` for conditional independence given the hypothesis. |
 
+A normalized input has every coordinate in the closed interval [0, 1].
+Only the total has a rounding tolerance. Its absolute error must be less
+than `1e-9`. Thus `[0.5, 0.5000000005]` is a valid mixture input, while
+`[1.0000000005, 0]` is neither a probability vector nor a valid prior.
+Bayesian likelihoods are nonnegative relative weights. With a fair prior,
+the likelihood vector `[3, 1]` yields posterior `[0.75, 0.25]` up to
+rounding. No input is clipped to pass these checks.
+
 The probabilistic reducers reject reused evidence IDs. Bayesian reduction computes in log space and rejects zero total evidence. For example, prior `[0.6,0.4]` with likelihoods `[0.8,0.2]` and `[0.5,1.0]` yields posterior `[0.75,0.25]`. Local posteriors already incorporate their own priors. Send likelihoods explicitly when the chosen operation is Bayes.
 
 ## Extend through installed plugins

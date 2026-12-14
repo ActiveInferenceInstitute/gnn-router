@@ -6,7 +6,7 @@ import math
 from collections import defaultdict
 from copy import deepcopy
 
-from .data import canonical, check_payload, digest, natural, numeric, require
+from .data import canonical, check_payload, digest, natural, normalized, numeric, require
 from .topology import reducer
 
 
@@ -64,7 +64,7 @@ def _belief(config, messages):
     )
     if kind == "mixture":
         require(
-            all(abs(sum(row) - 1) < 1e-9 for row in rows),
+            all(normalized(row) for row in rows),
             "mixture expects normalized beliefs",
         )
         weights = [config.get("weights", {}).get(m["source"], 1) for m in messages]
