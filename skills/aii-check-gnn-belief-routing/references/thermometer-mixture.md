@@ -25,3 +25,7 @@ For the rejected control, copy the topology and set the `indoor.belief` labels
 to `["cold", "cold"]`. Run `gnn-router validate thermometers-duplicate.json`.
 The pinned command exits `2` and reports that labels must be unique nonempty
 strings. Retain that exit and diagnostic with the replay.
+
+## Explain normalization and contributor identity separately
+
+For each contributor, record its source evidence ID and one labelled probability map alongside the topology weight. Compute the destination numerator and total weight independently. If both cases yield the same normalized vector, compare their contributor lists and destination route as well. Equal vectors can result from different source records. The reordered-copy check preserves the labelled values and may change the input digest.
