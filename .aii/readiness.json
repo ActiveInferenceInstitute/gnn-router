@@ -1,0 +1,11 @@
+{
+  "schema": "aii-readiness/v1",
+  "repo": "ActiveInferenceInstitute/gnn-router",
+  "tier": "python-library",
+  "standard_version": "1.1.0",
+  "baseline": {
+    "commit": "fd31189b7d4df42ef5b25589243b8c41892e97ec",
+    "measured_at": "2026-12-15"
+  },
+  "waivers": []
+}

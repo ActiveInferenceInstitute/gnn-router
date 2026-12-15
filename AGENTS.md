@@ -30,3 +30,15 @@ PYTHON="$(uv python find 3.15)" ./run.sh
   [importer check](.github/GNN.md) uses a tagged baseline. The
   [reader fixtures](examples/reader-profiles/README.md) distinguish
   candidate and accepted revisions even when version strings agree.
+
+## Read the Institute readiness results
+
+The router validates and transforms envelopes in a local process. The transport and its delivery guarantees belong to the caller.
+
+The [readiness manifest](.aii/readiness.json) declares the Python library
+tier because the package does not operate a persistent HTTP service.
+Its baseline identifies the default commit examined before adoption.
+Keep the local commands above as the project checks. Record the candidate
+commit, interpreter, command, exit status, executed tests and skips together.
+A missing hosted check stays missing in the Institute report. The manifest
+grants no waivers and publishes no status.
