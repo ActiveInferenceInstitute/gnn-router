@@ -21,7 +21,7 @@ If the topology or message schema is rejected, stop before interpreting the resu
 
 ## First check
 
-Open the [worked case](references/thermometer-mixture.md) for the positive, nearby, and rejected inputs.
+Use the [two-publisher example](references/thermometer-mixture.md). Report the destination label order, two evidence IDs, and weighted belief. Compare a copy in which one publisher's labels and values are permuted together. If only its labels move, the numbers now denote different events. Treat that as a changed input and recompute before interpreting the result.
 
 ## Inputs
 
