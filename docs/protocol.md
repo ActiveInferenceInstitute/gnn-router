@@ -31,6 +31,12 @@ A model participant references an upstream record, Markdown source, or both. Pat
 
 ## Routes, conditions, and bounded cycles
 
+Callers embedding the router in Python must use string object keys throughout
+the topology, messages and plugin results. For example, `{1: 3}` and
+`{"1": 3}` are distinct Python mappings that serialize to the same JSON.
+Only the second is admissible. This keeps condition evaluation and the
+identity of a replayed delivery consistent.
+
 A missing condition always matches. `"when":{"path":["reading",0,"flag"],"equals":true}` walks object keys and array indices and tests strict JSON equality. Missing paths do not match. A direct route preserves source metadata. Use `"transform":{"kind":"relabel"}` to reorder a labeled vector or translate a categorical index. An optional bijective label `map` names equivalent categories when the two ports use different words, or `"transform":{"kind":"scale","factor":0.01,"offset":0}` for a declared unit conversion. A custom trusted transform owns its explicitly selected conversion.
 
 A route's optional nonnegative `delay` advances logical time. Every feedback cycle needs a positive delay and topology `max_ticks`. The last tick is inclusive. Delivery beyond that horizon is suppressed. A zero-delay edge is valid as part of an acyclic immediate dependency graph.
@@ -51,6 +57,24 @@ A normalized input has every coordinate in the closed interval [0, 1].
 Only the total has a rounding tolerance. Its absolute error must be less
 than `1e-9`. Thus `[0.5, 0.5000000005]` is a valid mixture input, while
 `[1.0000000005, 0]` is neither a probability vector nor a valid prior.
+### Check the order of a likelihood vector
+
+Let the receiver use state order `[dry, wet]` and prior `[0.4, 0.6]`.
+The observation likelihoods are rows of a column-stochastic matrix.
+
+| Observation | Dry | Wet | Sender payload in wet, dry order | Posterior probability of dry |
+|---|---:|---:|---|---:|
+| No rain | 0.9 | 0.2 | `[0.2, 0.9]` | 3/4 |
+| Rain | 0.1 | 0.8 | `[0.8, 0.1]` | 1/13 |
+
+A `relabel` transform restores receiver order before the Bayes reducer
+multiplies each likelihood by its prior mass. For rain, the dry mass is
+0.04 and the total mass is 0.52. Their ratio is 1/13. The
+[routing test](../tests/test_router.py) checks both rows and the delivery
+identities. The sender selects the observation row. The router only
+receives the labeled vector, so it cannot establish a reader's matrix
+orientation from that vector alone.
+
 Bayesian likelihoods are nonnegative relative weights. With a fair prior,
 the likelihood vector `[3, 1]` yields posterior `[0.75, 0.25]` up to
 rounding. No input is clipped to pass these checks.
