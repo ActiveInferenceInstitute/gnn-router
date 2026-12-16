@@ -9,12 +9,13 @@ The beacon microphone models a noisy binary observation of a quiet or ringing st
 | Accepted Core main with package version 2026.12.12 | `2bb42d5b8acc5ccb20709aa83c9f7832933bbfd5` | [VCS-generated accepted record](beacon-calver-accepted.record.json) |
 | December 15 Core main with package version 2026.12.12 | `65363ceda82a1ee5e048e307bef96078de625829` | [VCS-generated December 15 record](beacon-calver-dec15.record.json) |
 | Sensing revision with package version 2026.12.12 | `7a50479c0f899f95022b224432092f01a789c354` | [VCS-generated sensing record](beacon-calver-sensing.record.json) |
+| Matrix revision with package version 2026.12.12 | `736e74491ccecaa41101e4b117582be36122f09c` | [VCS-generated matrix record](beacon-calver-matrix.record.json) |
 
 The pre-release commit has Git tree `5d23c3cd785371e4308ecd6c13546d2c0e29b248`. The accepted merge commit has Git tree `d2e1c24bfdf86802c669016c07f37434e4cd7c0b`. All installed CalVer readers recorded the public HTTPS repository, `git`, and their full SHA in `requested_revision` and `commit_id` in PEP 610 metadata. Each CalVer record requires its own qualified SHA. Older v6 packages can retain a null source revision. [Pre-release Core commit](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/commit/52872d0d083730a2497264a4e739cd2d80c783ee) · [Accepted Core merge](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/commit/2bb42d5b8acc5ccb20709aa83c9f7832933bbfd5)
 
 The December 15 commit has Git tree `c74b987ca5f98904cdaa232483272400445160be`. Generate its record using a VCS install of the exact commit from the public repository or a verified local copy. The December 15 regression checks the full record against the accepted Core record after substituting its reader identity. It also confirms that a missing or unrelated source revision is rejected. [December 15 Core merge](https://github.com/ActiveInferenceInstitute/Generalized_Notation_Notation/commit/65363ceda82a1ee5e048e307bef96078de625829)
 
-The sensing revision has Git tree `39d2b63d967ab40d87bf7873be97f80b6e06a1ac`. Reproduce either additional qualification by substituting the matching commit in both commands below and comparing the compact record with the corresponding fixture. The regression test compares the parsed JSON.
+The sensing revision has Git tree `39d2b63d967ab40d87bf7873be97f80b6e06a1ac`. The matrix revision has Git tree `9b7cb821286def8c94e190b29435a24e729ce2e5`. Reproduce each additional qualification by substituting the matching commit in both commands below and comparing the compact record with the corresponding fixture. The regression test compares the parsed JSON.
 
 ## Reproduce the accepted Core record
 
