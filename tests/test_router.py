@@ -39,6 +39,80 @@ def envelope(source="p", payload=3, **metadata):
 
 
 class RouterTests(unittest.TestCase):
+    def test_non_string_object_keys_cannot_alias_a_delivery(self):
+        spec = wire({"p": port("out", "object")}, port("in", "object"))
+        top = Topology(spec)
+        valid = envelope(payload={"row": [{"1": 3}]})
+        (delivery,) = route(top, [valid])
+        self.assertEqual(
+            delivery["id"],
+            "sha256:847c32d061444a96ac2c7d533014a6339193b3c84ec664422dada781cb14d6a4",
+        )
+        for row in ({1: 3}, {1: 3, "1": 4}, {None: 3}, {False: 3}):
+            with (
+                self.subTest(row=row),
+                self.assertRaisesRegex(RoutingError, "string keys"),
+            ):
+                route(top, [envelope(payload={"row": [row]})])
+        spec["routes"][0]["when"] = {"path": ["row", 0, "1"], "equals": 3}
+        conditional = Topology(spec)
+        self.assertEqual(len(route(conditional, [valid])), 1)
+        with self.assertRaisesRegex(RoutingError, "string keys"):
+            route(conditional, [envelope(payload={"row": [{1: 3}]})])
+
+    def test_reducer_cannot_supply_ambiguous_object_keys(self):
+        spec = wire(
+            {"p": port("out", "object")}, port("in", "object", reducer="annotate")
+        )
+        top = Topology(spec, reducers=["annotate"])
+        with self.assertRaisesRegex(RoutingError, "string keys"):
+            route(
+                top,
+                [envelope(payload={})],
+                reducers={"annotate": lambda *_: {"row": ({1: 3},)}},
+            )
+
+    def test_transform_keys_checked_before_reduction(self):
+        spec = wire(
+            {"p": port("out", "object")}, port("in", "object", reducer="annotate")
+        )
+        spec["routes"][0]["transform"] = {"kind": "map"}
+        top = Topology(spec, reducers=["annotate"], transforms=["map"])
+        with self.assertRaisesRegex(RoutingError, "string keys"):
+            route(
+                top,
+                [envelope(payload={})],
+                transforms={"map": lambda *_: {1: 3}},
+                reducers={
+                    "annotate": lambda *_: self.fail(
+                        "invalid transform reached reducer"
+                    )
+                },
+            )
+
+    def test_asymmetric_likelihood_in_reversed_state_order(self):
+        # Rows are observations, columns are [dry, wet]. A transpose changes
+        # the first likelihood from [9/10, 2/10] to [9/10, 1/10].
+        likelihood = [[0.9, 0.2], [0.1, 0.8]]
+        prior = {"kind": "bayes", "prior": [0.4, 0.6], "independent": True}
+        spec = wire(
+            {"p": port("out", "array", labels=["wet", "dry"])},
+            port("in", "array", labels=["dry", "wet"], reducer=prior),
+        )
+        spec["routes"][0]["transform"] = {"kind": "relabel"}
+        top = Topology(spec)
+        for row, expected in zip(likelihood, (3 / 4, 1 / 13), strict=True):
+            msg = envelope(payload=row[::-1], evidence_ids=["observation"])
+            (result,) = route(top, [msg])
+            self.assertAlmostEqual(result["payload"][0], expected)
+            self.assertAlmostEqual(result["payload"][1], 1 - expected)
+            self.assertEqual(result["parents"], ["p"])
+            self.assertEqual(result["evidence_ids"], ["observation"])
+            self.assertEqual(result["provenance"]["sources"], ["p.v"])
+            self.assertEqual(route(top, [msg]), [result])
+            fields = {k: v for k, v in result.items() if k != "id"}
+            self.assertEqual(result["id"], digest(canonical(fields)))
+
     def test_single_and_hash_stability(self):
         top = Topology(wire())
         send = [envelope()]
