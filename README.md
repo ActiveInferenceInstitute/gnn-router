@@ -1,5 +1,7 @@
 # gnn-router
 
+**Cite v2026.12.16** · [Version DOI 10.5281/zenodo.25308264](https://doi.org/10.5281/zenodo.25308264) · [All versions](https://doi.org/10.5281/zenodo.25308263) · [Source and Python packages](https://github.com/ActiveInferenceInstitute/gnn-router/releases/tag/v2026.12.16)
+
 Wire separately authored Generalized Notation Notation models, services, and human participants through named input and output ports. The router validates the topology and turns one batch of outbound messages into a deterministic array of deliveries. It runs on Python 3.14 or later using the standard library.
 
 [Try two thermometers](#try-a-weighted-belief-exchange-from-a-checkout) · [Check model bindings](#connect-a-gnn-model) · [Read the protocol](docs/protocol.md)
