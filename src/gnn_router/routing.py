@@ -6,7 +6,16 @@ import math
 from collections import defaultdict
 from copy import deepcopy
 
-from .data import canonical, check_payload, digest, natural, normalized, numeric, require
+from .data import (
+    canonical,
+    check_object_keys,
+    check_payload,
+    digest,
+    natural,
+    normalized,
+    numeric,
+    require,
+)
 from .topology import reducer
 
 
@@ -41,7 +50,9 @@ def _transform(payload, config, src, dst, plugins):
             return dst["labels"].index(translated[payload])
         order = {label: index for index, label in enumerate(translated)}
         return [payload[order[label]] for label in dst["labels"]]
-    return plugins[kind](deepcopy(payload), deepcopy(config))
+    result = plugins[kind](deepcopy(payload), deepcopy(config))
+    check_object_keys(result)
+    return result
 
 
 def _evidence(messages):
