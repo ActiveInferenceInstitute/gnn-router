@@ -53,7 +53,28 @@ def require(condition, message):
         raise RoutingError(message)
 
 
+def check_object_keys(value):
+    """Reject coercion of Python keys before sorting, hashing or reducing."""
+    pending = [value]
+    seen = set()
+    while pending:
+        item = pending.pop()
+        if not isinstance(item, (dict, list, tuple)) or id(item) in seen:
+            continue
+        # Shared containers need only one check. json.dumps rejects cycles.
+        seen.add(id(item))
+        if isinstance(item, dict):
+            require(
+                all(isinstance(key, str) for key in item),
+                "JSON objects require string keys",
+            )
+            pending.extend(item.values())
+        else:
+            pending.extend(item)
+
+
 def canonical(value):
+    check_object_keys(value)
     return json.dumps(
         value,
         sort_keys=True,
@@ -153,7 +174,9 @@ def numeric(value):
 
 def normalized(row):
     """Rounding tolerance applies to the sum, never to an individual coordinate."""
-    return all(numeric(x) and 0 <= x <= 1 for x in row) and abs(math.fsum(row) - 1) < 1e-9
+    return (
+        all(numeric(x) and 0 <= x <= 1 for x in row) and abs(math.fsum(row) - 1) < 1e-9
+    )
 
 
 def natural(value):
