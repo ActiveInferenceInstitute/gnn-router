@@ -10,11 +10,15 @@ An outbound batch is one JSON array. Each envelope has a unique `id` within its 
 
 `route` emits an array of deliveries on stdout. A delivery retains direct parent message IDs, full input-envelope digests, all underlying evidence IDs, ordered source ports and topology edge indices, and the reduction operation. For multiple sources, `source` names the first source and `provenance.sources` contains every contributor. `id` is the SHA-256 digest of all other canonical delivery fields. The topology receipt binds its full declaration, model source digests and canonical model record digests. Canonical JSON uses sorted object keys, UTF-8, compact separators, finite numbers, and the Python JSON numeric spelling. Replaying identical inputs and pinned, pure plugins reproduces the same IDs.
 
-`route --participant NODE --tick N` selects deliveries for a coordinator while preserving the complete topology digest and edge positions. `explain --messages` gives the selected edges, condition rejections, tick-limit decisions and delivered values. A failure returns status 2 and an error object on stderr. An empty array is a successful routing outcome.
+`route --participant NODE --tick N` selects deliveries for a coordinator while preserving the complete topology digest and edge positions. `explain --messages` gives the selected edges, condition rejections, tick-limit decisions and delivered values. A routing failure returns status 2 and an error object on stderr. Command-line usage
+errors (an unknown flag, a missing argument) also exit 2, but they are reported by
+the argument parser as usage text on stderr without an error object. An empty array
+is a successful routing outcome.
 
 ## Scientific port contracts
 
-`schema` is one of `array`, `object`, `string`, `integer`, `number`, `boolean`, or `any`. `shape`, ordered `axes`, first-axis `labels`, `unit` and `clock` refine it. Ordered labels on an integer-valued port describe a zero-based categorical index. Array payloads must match their declared shape and label count. A matching number of labels does not establish matching semantics.
+`schema` is one of `array`, `object`, `string`, `integer`, `number`, `boolean`, or `any`. `shape` and ordered `axes` apply to array payloads only; first-axis `labels` apply to
+array and categorical integer payloads; `unit` and `clock` refine any port. Ordered labels on an integer-valued port describe a zero-based categorical index. Array payloads must match their declared shape and label count. A matching number of labels does not establish matching semantics.
 
 A model participant references an upstream record, Markdown source, or both. Paths resolve relative to the topology. A source plus a record permits independent verification offline. With only a retained record, the source digest is the producer's assertion. The optional `record_sha256` binds the canonical record itself. Records must be compliant and match a qualified reader profile. The v6.0.0 profile retains historical records from distributions that omitted a source revision. Each 2026.12.12 profile requires its exact qualified Git commit, including for an otherwise identical source. Use a VCS-pinned reader to obtain a complete identity. All bound ports name an existing variable. Positive concrete dimensions in the record constrain the declared shape, rank, and alphabet. [Qualified reader profiles and records](../examples/reader-profiles/README.md)
 
