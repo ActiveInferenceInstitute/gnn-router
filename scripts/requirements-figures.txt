@@ -1,0 +1,6 @@
+# Figure reproduction only. The router itself has no runtime third-party
+# dependencies (pyproject `dependencies = []`); these pins are for the
+# manuscript scripts and are not installed by `pip install gnn-router`.
+matplotlib==3.10.8
+# scripts/illustrate.py additionally imports research_graphics from the GNN
+# checkout's scripts directory; point PYTHONPATH at it (docs/graphical-abstracts.md).

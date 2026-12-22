@@ -351,6 +351,9 @@ class RouterTests(unittest.TestCase):
             record = {
                 "schema": "gnn-model-record/v1",
                 "compliant": True,
+                "parse": {"success": True, "errors": []},
+                "compliance": {"valid": True, "errors": []},
+                "typecheck": {"valid": True, "errors": []},
                 "source": {"sha256": sha},
                 "gnn": {"version": "6.0.0", "commit": READER_COMMIT},
                 "model": {"variables": [{"name": "o", "dimensions": [2]}]},
@@ -396,6 +399,22 @@ class RouterTests(unittest.TestCase):
             save()
             with self.assertRaisesRegex(RoutingError, "noncompliant"):
                 read_model(None, base / "model.json")
+
+            # The record's verdicts are independent: a compliant summary with a
+            # failed parse, compliance or typecheck must not be admitted.
+            record["compliant"] = True
+            for key, verdict, message in (
+                ("parse", {"success": False}, "failed parse"),
+                ("compliance", {"valid": False}, "failed compliance"),
+                ("typecheck", {"valid": False}, "failed typecheck"),
+            ):
+                with self.subTest(key=key):
+                    original = record[key]
+                    record[key] = verdict
+                    save()
+                    with self.assertRaisesRegex(RoutingError, message):
+                        read_model(None, base / "model.json")
+                    record[key] = original
 
     def test_validate_envelopes_checks_unwired_and_skips_execution(self):
         spec = wire(dest=port("in", reducer="single"))
@@ -507,3 +526,53 @@ class RouterTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PortMetadataTests(unittest.TestCase):
+    def test_shape_and_axes_are_limited_to_array_payloads(self):
+        """A port the router can never deliver to must not validate."""
+        for schema in ("string", "number", "object", "integer"):
+            for extra in ({"shape": [2]}, {"axes": ["row"]}):
+                with self.subTest(schema=schema, extra=extra):
+                    spec = wire({"p": port("out", schema, **extra)}, port("in", schema))
+                    with self.assertRaisesRegex(RoutingError, "array payloads only"):
+                        Topology(spec)
+
+    def test_labels_are_limited_to_arrays_and_categorical_integers(self):
+        for schema in ("string", "number", "object"):
+            with self.subTest(schema=schema):
+                spec = wire(
+                    {"p": port("out", schema, labels=["low", "high"])},
+                    port("in", schema),
+                )
+                with self.assertRaisesRegex(RoutingError, "categorical integer"):
+                    Topology(spec)
+
+
+class ModelPathTests(unittest.TestCase):
+    def test_model_paths_must_stay_inside_the_declared_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "inside.md").write_text("fixture")
+            outside = base.parent / "outside.md"
+            outside.write_text("fixture")
+            for key in ("source", "record"):
+                for ref in ("../outside.md", str(outside)):
+                    with self.subTest(key=key, ref=ref):
+                        spec = wire({"p": port("out", "integer")}, port("in", "integer"))
+                        spec["participants"][0]["model"] = {key: ref}
+                        with self.assertRaisesRegex(RoutingError, "must stay inside"):
+                            Topology(spec, base)
+
+
+class RecordErrorContractTests(unittest.TestCase):
+    def test_malformed_retained_record_is_a_routing_error(self):
+        """Callers and the CLI expect RoutingError, not a parser traceback."""
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "record.json"
+            bad.write_text("not json", encoding="utf-8")
+            with self.assertRaises(RoutingError) as raised:
+                read_model(None, bad)
+            self.assertIn("retained model record", str(raised.exception))
+            with self.assertRaises(RoutingError):
+                read_model(None, Path(tmp) / "absent.json")

@@ -125,7 +125,14 @@ def valid_digest(value):
 def read_model(source, record=None, expected=None):
     """Read a retained record and/or invoke the operator-selected upstream reader."""
     if record is not None:
-        result = read_json(record)
+        try:
+            result = read_json(record)
+        except RoutingError:
+            raise
+        except (OSError, ValueError) as exc:
+            # Malformed or unreadable retained input is a routing failure like
+            # any other; callers and the CLI map RoutingError to exit 2.
+            raise RoutingError(f"cannot read retained model record: {exc}") from exc
     else:
         require(source is not None, "model needs source or record")
         interpreter = os.environ.get("GNN_ROUTER_READER", sys.executable)
@@ -147,6 +154,24 @@ def read_model(source, record=None, expected=None):
     reader = result.get("gnn")
     check_reader(reader)
     require(result.get("compliant") is True, "GNN model is noncompliant")
+    # The record's verdicts are independent; a compliant summary does not imply
+    # that the reader parsed the source or typechecked the model. See
+    # skills/aii-validate-gnn-model-record/references/installed-reader.md.
+    parse = result.get("parse")
+    require(
+        isinstance(parse, dict) and parse.get("success") is True,
+        "GNN model record reports a failed parse",
+    )
+    compliance = result.get("compliance")
+    require(
+        isinstance(compliance, dict) and compliance.get("valid") is True,
+        "GNN model record reports failed compliance",
+    )
+    typecheck = result.get("typecheck")
+    require(
+        isinstance(typecheck, dict) and typecheck.get("valid") is True,
+        "GNN model record reports a failed typecheck",
+    )
     identity = result.get("source")
     require(
         isinstance(identity, dict) and valid_digest(identity.get("sha256")),
