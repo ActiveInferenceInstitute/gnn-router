@@ -39,6 +39,14 @@ def _port(port):
         "port needs direction in or out",
     )
     require(port.get("schema") in TYPES, "unknown payload schema")
+    require(
+        port.get("schema") == "array" or not ({"shape", "axes"} & set(port)),
+        "shape and axes describe array payloads only",
+    )
+    require(
+        port.get("schema") in ("array", "integer") or "labels" not in port,
+        "labels describe array or categorical integer payloads only",
+    )
     if "shape" in port:
         require(
             isinstance(port["shape"], list)
@@ -225,7 +233,13 @@ class Topology:
                             isinstance(model_ref[key], str) and model_ref[key],
                             f"invalid model {key}",
                         )
-                        paths[key] = Path(directory) / model_ref[key]
+                        root = Path(directory)
+                        candidate = root / model_ref[key]
+                        require(
+                            candidate.resolve().is_relative_to(root.resolve()),
+                            f"model {key} must stay inside {directory}",
+                        )
+                        paths[key] = candidate
                 record = read_model(
                     paths.get("source"), paths.get("record"), model_ref.get("sha256")
                 )
