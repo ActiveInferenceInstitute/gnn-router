@@ -8,7 +8,7 @@ PYTHONPATH=src python3 scripts/measure.py > /tmp/router-paper-evidence.json
 diff -u docs/manuscript/evidence.json /tmp/router-paper-evidence.json
 ```
 
-The suite exercises canonical delivery identity across batch permutations, rejection of repeated Bayesian evidence, explicit transforms, port ownership, positive-delay feedback and rank compilation including parallel edges and isolated vertices. The paper receipt binds the checked inputs and control outcomes. Its chart can be regenerated in a separate environment using the [figure script](../scripts/plot_evidence.py) and Matplotlib 3.10.8.
+The suite exercises canonical delivery identity across batch permutations, rejection of repeated Bayesian evidence, explicit transforms, port ownership, positive-delay feedback and rank compilation including parallel edges and isolated vertices. The paper receipt binds the checked inputs and control outcomes. Its chart can be regenerated in a separate environment using the [figure script](../scripts/plot_evidence.py) and the pins in [scripts/requirements-figures.txt](../scripts/requirements-figures.txt) (Matplotlib 3.10.8).
 
 Run `python scripts/measure_batch.py` with the installed router on PATH to compare eight single-destination processes with one batched process. The measurement checks full delivery equality before reporting medians. See the [published experiment](manuscript/03_results.md).
 
