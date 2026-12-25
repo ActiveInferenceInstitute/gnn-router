@@ -23,15 +23,14 @@ def _condition(payload, condition):
     if condition is None:
         return True
     for key in condition["path"]:
-        if (
-            isinstance(payload, dict)
-            and isinstance(key, str)
-            and key in payload
-            or isinstance(payload, list)
-            and type(key) is int
+        if isinstance(payload, dict) and isinstance(key, str) and key in payload:
+            payload = payload[key]
+        elif (
+            isinstance(payload, list)
+            and natural(key)
             and key < len(payload)
         ):
-            payload = payload[key]
+            payload = payload[int(key)]
         else:
             return False
     return canonical(payload) == canonical(condition["equals"])

@@ -69,12 +69,13 @@ def require(condition, message):
 
 def check_object_keys(value):
     """Reject coercion of Python keys before sorting, hashing or reducing."""
-    pending = [value]
+    pending = [(value, 0)]
     seen = set()
     while pending:
-        item = pending.pop()
+        item, depth = pending.pop()
         if not isinstance(item, (dict, list, tuple)) or id(item) in seen:
             continue
+        require(depth <= 512, "JSON nesting exceeds supported depth")
         # Shared containers need only one check. json.dumps rejects cycles.
         seen.add(id(item))
         if isinstance(item, dict):
@@ -82,20 +83,23 @@ def check_object_keys(value):
                 all(isinstance(key, str) for key in item),
                 "JSON objects require string keys",
             )
-            pending.extend(item.values())
+            pending.extend((child, depth + 1) for child in item.values())
         else:
-            pending.extend(item)
+            pending.extend((child, depth + 1) for child in item)
 
 
 def canonical(value):
     check_object_keys(value)
-    return json.dumps(
-        value,
-        sort_keys=True,
-        ensure_ascii=False,
-        allow_nan=False,
-        separators=(",", ":"),
-    ).encode("utf-8")
+    try:
+        return json.dumps(
+            value,
+            sort_keys=True,
+            ensure_ascii=False,
+            allow_nan=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    except RecursionError as exc:
+        raise RoutingError("JSON nesting exceeds supported depth") from exc
 
 
 def digest(value):
@@ -114,7 +118,10 @@ def load_json(text):
     def invalid(constant):
         raise RoutingError(f"invalid JSON number: {constant}")
 
-    value = json.loads(text, parse_constant=invalid, object_pairs_hook=_object)
+    try:
+        value = json.loads(text, parse_constant=invalid, object_pairs_hook=_object)
+    except RecursionError as exc:
+        raise RoutingError("JSON nesting exceeds supported depth") from exc
     canonical(value)  # also rejects overflowing exponents
     return value
 
@@ -141,17 +148,25 @@ def read_model(source, record=None, expected=None):
     else:
         require(source is not None, "model needs source or record")
         interpreter = os.environ.get("GNN_ROUTER_READER", sys.executable)
-        result_process = subprocess.run(
-            [interpreter, "-m", "gnn.model_record", str(source), "--compact"],
-            capture_output=True,
-            check=False,
-            timeout=60,
-        )
+        try:
+            result_process = subprocess.run(
+                [interpreter, "-m", "gnn.model_record", str(source), "--compact"],
+                capture_output=True,
+                check=False,
+                timeout=60,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise RoutingError(f"cannot run upstream GNN reader: {exc}") from exc
         require(
             result_process.returncode == 0,
             "upstream GNN reader failed or model is noncompliant",
         )
-        result = load_json(result_process.stdout)
+        try:
+            result = load_json(result_process.stdout)
+        except RoutingError:
+            raise
+        except ValueError as exc:
+            raise RoutingError(f"invalid upstream GNN reader JSON: {exc}") from exc
     require(
         isinstance(result, dict) and result.get("schema") == "gnn-model-record/v1",
         "unsupported GNN model record",
@@ -184,8 +199,12 @@ def read_model(source, record=None, expected=None):
     )
     source_digest = identity["sha256"]
     if source is not None:
+        try:
+            source_bytes = Path(source).read_bytes()
+        except OSError as exc:
+            raise RoutingError(f"cannot read model source: {exc}") from exc
         require(
-            digest(Path(source).read_bytes()) == source_digest,
+            digest(source_bytes) == source_digest,
             "model source digest mismatch",
         )
     if expected is not None:
@@ -219,7 +238,14 @@ def normalized(row):
 
 
 def natural(value):
-    return type(value) is int and value >= 0
+    if type(value) is int:
+        return value >= 0
+    return (
+        type(value) is float
+        and math.isfinite(value)
+        and value >= 0
+        and value.is_integer()
+    )
 
 
 def matches(value, kind):
@@ -232,6 +258,12 @@ def matches(value, kind):
         "array": isinstance(value, list),
         "object": isinstance(value, dict),
     }[kind]
+
+
+def check_leaf_items(value, kind):
+    if isinstance(value, list):
+        return all(check_leaf_items(item, kind) for item in value)
+    return matches(value, kind)
 
 
 def check_shape(value, shape):
@@ -258,8 +290,18 @@ def check_payload(value, port):
             0 <= value < len(port["labels"]),
             "categorical index outside labeled alphabet",
         )
+    elif port["schema"] == "integer" and "categorical_size" in port:
+        require(
+            0 <= value < port["categorical_size"],
+            "categorical index outside model dimension",
+        )
     if "items" in port:
         require(
             isinstance(value, list) and all(matches(x, port["items"]) for x in value),
             f"payload elements must have type {port['items']}",
+        )
+    if "leaf_items" in port:
+        require(
+            check_leaf_items(value, port["leaf_items"]),
+            f"payload elements must have type {port['leaf_items']}",
         )

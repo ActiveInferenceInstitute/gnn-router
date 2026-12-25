@@ -15,6 +15,9 @@ evidence:
   - examples/reader-profiles/beacon.gnn.md
   - examples/reader-profiles/beacon-calver-accepted.record.json
   - examples/reader-profiles/beacon-calver-candidate.record.json
+  - examples/reader-profiles/beacon-calver-dec15.record.json
+  - examples/reader-profiles/beacon-calver-matrix.record.json
+  - examples/reader-profiles/beacon-calver-sensing.record.json
   - examples/reader-profiles/beacon-v6.record.json
   - scripts/illustrate.py
 front_matter:

@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -152,6 +153,11 @@ class RouterTests(unittest.TestCase):
                     len(route(top, [envelope(payload=value)], decisions=trace)), 1
                 )
                 self.assertEqual(trace[-1]["decision"], "condition_false")
+        integral = wire({"p": port("out", "array")}, port("in", "array"))
+        integral["routes"][0]["when"] = {"path": [0.0], "equals": True}
+        self.assertEqual(
+            len(route(Topology(integral), [envelope(payload=[True])])), 1
+        )
 
     def test_reducers_and_batch_order(self):
         src = {"p": port("out"), "a": port("out")}
@@ -372,6 +378,16 @@ class RouterTests(unittest.TestCase):
             }
             top = Topology(spec, base)
             self.assertEqual(top.models["p"], sha)
+            for unconstrained in (
+                port("out", "array", variable="o"),
+                port("out", "array", variable="o", items="any"),
+            ):
+                staged = deepcopy(spec)
+                staged["participants"][0]["ports"]["v"] = unconstrained
+                with self.subTest(port=unconstrained), self.assertRaisesRegex(
+                    RoutingError, "model-bound array"
+                ):
+                    Topology(staged, base)
             self.assertEqual(top.records["p"]["sha256"], digest(canonical(record)))
             record["extraction"] = {"extra": "different interpreter output"}
             save()
@@ -576,3 +592,249 @@ class RecordErrorContractTests(unittest.TestCase):
             self.assertIn("retained model record", str(raised.exception))
             with self.assertRaises(RoutingError):
                 read_model(None, Path(tmp) / "absent.json")
+
+
+class TopologyStateTests(unittest.TestCase):
+    def test_explain_is_isolated_from_topology_state(self):
+        messages = read_json(ROOT / "examples/thermometer-messages.json")
+        top = Topology(read_json(ROOT / "examples/thermometers.json"))
+        expected_route = route(top, messages)
+        expected_hash = top.hash
+        expected_explain = top.explain()
+        view = top.explain()
+        view["routes"][1]["transform"]["kind"] = "scale"
+        view["routes"].clear()
+        view["models"]["extra"] = "sha256:" + "0" * 64
+        self.assertEqual(top.hash, expected_hash)
+        self.assertEqual(top.explain(), expected_explain)
+        self.assertEqual(route(top, messages), expected_route)
+
+        models = ROOT / "examples/reader-profiles"
+        beacon = Topology(
+            {
+                "schema": "gnn-topology/v1",
+                "participants": [
+                    {
+                        "id": "beacon",
+                        "model": {"record": "beacon-calver-accepted.record.json"},
+                        "ports": {
+                            "belief": {"direction": "out", "schema": "array", "variable": "s"}
+                        },
+                    }
+                ],
+                "routes": [],
+            },
+            models,
+        )
+        expected_model = beacon.explain()
+        view = beacon.explain()
+        view["models"]["beacon"] = "sha256:" + "0" * 64
+        view["model_records"]["beacon"]["gnn"]["version"] = "tampered"
+        self.assertEqual(beacon.explain(), expected_model)
+        self.assertEqual(beacon.hash, expected_model["topology_digest"])
+
+
+class ModelCompatibilityTests(unittest.TestCase):
+    MODELS = ROOT / "examples/reader-profiles"
+
+    def topology(self, port_spec):
+        return {
+            "schema": "gnn-topology/v1",
+            "participants": [
+                {
+                    "id": "beacon",
+                    "model": {"record": "beacon-calver-accepted.record.json"},
+                    "ports": {"v": port_spec},
+                }
+            ],
+            "routes": [],
+        }
+
+    def test_rejects_rank_type_and_dimension_mismatches(self):
+        for variable, schema in (
+            ("A", "number"),
+            ("A", "string"),
+            ("A", "object"),
+            ("A", "integer"),
+            ("o", "number"),
+            ("o", "string"),
+            ("o", "object"),
+            ("s", "number"),
+        ):
+            with self.subTest(variable=variable, schema=schema):
+                spec = self.topology(
+                    {"direction": "out", "schema": schema, "variable": variable}
+                )
+                with self.assertRaises(RoutingError):
+                    Topology(spec, self.MODELS)
+
+    def test_model_dimensions_constrain_arrays_and_unlabeled_integers(self):
+        array_top = Topology(
+            self.topology(
+                {"direction": "out", "schema": "array", "variable": "A"}
+            ),
+            self.MODELS,
+        )
+        self.assertEqual(array_top.ports["beacon.v"]["shape"], [2, 2])
+        matrix = [[0.8, 0.2], [0.2, 0.8]]
+        self.assertTrue(validate_envelopes(array_top, [envelope("beacon", matrix)])["valid"])
+        with self.assertRaisesRegex(RoutingError, "shape"):
+            validate_envelopes(array_top, [envelope("beacon", [[0.8, 0.2]])])
+
+        integer_top = Topology(
+            self.topology(
+                {"direction": "out", "schema": "integer", "variable": "o"}
+            ),
+            self.MODELS,
+        )
+        self.assertTrue(validate_envelopes(integer_top, [envelope("beacon", 1)])["valid"])
+        for bad in (-1, 2):
+            with self.subTest(bad=bad), self.assertRaisesRegex(
+                RoutingError, "model dimension"
+            ):
+                validate_envelopes(integer_top, [envelope("beacon", bad)])
+
+    def test_scalar_timestep_does_not_relax_singleton_categorical_bounds(self):
+        for variable, metadata, valid, rejection in (
+            ("t", {}, 1, None),
+            ("t", {"labels": ["start"]}, 0, "labeled alphabet"),
+            ("u", {}, 0, "model dimension"),
+        ):
+            with self.subTest(variable=variable, **metadata):
+                top = Topology(
+                    self.topology(port("out", "integer", variable=variable, **metadata)),
+                    self.MODELS,
+                )
+                self.assertTrue(validate_envelopes(top, [envelope("beacon", valid)])["valid"])
+                if rejection is not None:
+                    with self.assertRaisesRegex(RoutingError, rejection):
+                        validate_envelopes(top, [envelope("beacon", 1)])
+
+    def test_model_bound_arrays_derive_and_validate_item_types(self):
+        for variable, item_type, valid, bad_values in (
+            ("o", "integer", [0, 1], ([True, False], ["0", "1"], [0, 1.5])),
+            ("s", "number", [0.25, 0.75], ([True, False], ["0.25", "0.75"])),
+        ):
+            with self.subTest(variable=variable):
+                top = Topology(
+                    self.topology(
+                        {"direction": "out", "schema": "array", "variable": variable}
+                    ),
+                    self.MODELS,
+                )
+                self.assertEqual(top.ports["beacon.v"]["items"], item_type)
+                self.assertEqual(top.ports["beacon.v"]["shape"], [2])
+                self.assertTrue(
+                    validate_envelopes(top, [envelope("beacon", valid)])["valid"]
+                )
+                for bad in bad_values:
+                    with self.subTest(bad=bad), self.assertRaisesRegex(
+                        RoutingError, "elements must have type"
+                    ):
+                        validate_envelopes(top, [envelope("beacon", bad)])
+        matrix = Topology(
+            self.topology({"direction": "out", "schema": "array", "variable": "A"}),
+            self.MODELS,
+        )
+        self.assertEqual(matrix.ports["beacon.v"]["items"], "array")
+        self.assertEqual(matrix.ports["beacon.v"]["leaf_items"], "number")
+        self.assertTrue(
+            validate_envelopes(
+                matrix, [envelope("beacon", [[0.8, 0.2], [0.2, 0.8]])]
+            )["valid"]
+        )
+        for bad in (
+            [[True, False], [False, True]],
+            [["a", "b"], ["c", "d"]],
+            [[0.8, 0.2], ["0.2", 0.8]],
+        ):
+            with self.subTest(bad=bad), self.assertRaisesRegex(
+                RoutingError, "elements must have type number"
+            ):
+                validate_envelopes(matrix, [envelope("beacon", bad)])
+        with self.assertRaisesRegex(RoutingError, "item type"):
+            Topology(
+                self.topology(
+                    {
+                        "direction": "out",
+                        "schema": "array",
+                        "items": "any",
+                        "variable": "o",
+                    }
+                ),
+                self.MODELS,
+            )
+
+
+class InputErrorBoundaryTests(unittest.TestCase):
+    def test_unhashable_schema_items_and_transform_kind_are_routing_errors(self):
+        for port_spec in (
+            {"direction": "out", "schema": ["number"]},
+            {"direction": "out", "schema": {"name": "number"}},
+            {"direction": "out", "schema": "array", "items": ["number"]},
+            {"direction": "out", "schema": "array", "items": {"type": "number"}},
+        ):
+            with self.subTest(port=port_spec), self.assertRaises(RoutingError):
+                Topology(wire({"p": port_spec}))
+        for kind in (["scale"], {"kind": "scale"}):
+            spec = wire()
+            spec["routes"][0]["transform"] = {"kind": kind}
+            with self.subTest(kind=kind), self.assertRaises(RoutingError):
+                Topology(spec)
+
+    def test_missing_model_source_is_a_routing_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            record = {
+                "schema": "gnn-model-record/v1",
+                "compliant": True,
+                "parse": {"success": True, "errors": []},
+                "compliance": {"valid": True, "errors": []},
+                "typecheck": {"valid": True, "errors": []},
+                "source": {"sha256": digest(b"fixture")},
+                "gnn": {"version": "6.0.0", "commit": READER_COMMIT},
+                "model": {"variables": []},
+            }
+            path = base / "record.json"
+            path.write_text(json.dumps(record))
+            with self.assertRaisesRegex(RoutingError, "model source"):
+                read_model(base / "absent.md", path)
+
+    def test_malformed_reader_stdout_is_a_routing_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            reader = base / "reader.sh"
+            reader.write_text("#!/bin/sh\nprintf 'not json'\n")
+            reader.chmod(0o755)
+            source = base / "model.gnn.md"
+            source.write_text("fixture")
+            saved = os.environ.get("GNN_ROUTER_READER")
+            os.environ["GNN_ROUTER_READER"] = str(reader)
+            try:
+                with self.assertRaisesRegex(RoutingError, "upstream"):
+                    read_model(source)
+            finally:
+                if saved is None:
+                    os.environ.pop("GNN_ROUTER_READER", None)
+                else:
+                    os.environ["GNN_ROUTER_READER"] = saved
+
+    def test_deeply_nested_json_uses_error_boundary(self):
+        nested = "[" * 2000 + "]" * 2000
+        with self.assertRaises(RoutingError):
+            load_json(nested)
+        proc = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "gnn_router",
+                "route",
+                str(ROOT / "examples/thermometers.json"),
+            ],
+            input=nested.encode(),
+            check=False,
+            capture_output=True,
+        )
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(proc.stdout, b"")
+        self.assertIn("error", json.loads(proc.stderr))

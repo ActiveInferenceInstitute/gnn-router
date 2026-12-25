@@ -1,6 +1,6 @@
 # Reader qualification on a common scientific model
 
-The beacon microphone models a noisy binary observation of a quiet or ringing state. The original source and historical record are reproduced from the Institute's Apache-2.0 Orchestrate beacon fixture. All five readers saw the same 1,320 source bytes. The model source SHA-256 is `5ba7e8f429d65268b612d384ccb251daccad8c45d390033af205a4f171f739eb`. [Orchestrate beacon fixture](https://github.com/ActiveInferenceInstitute/gnn-orchestrate/tree/febf9073cfbd5c6d785d7541f825ed6be023da0f/examples/acceptance/models)
+The beacon microphone models a noisy binary observation of a quiet or ringing state. The original source and historical record are reproduced from the Institute's Apache-2.0 Orchestrate beacon fixture. All six readers saw the same 1,320 source bytes. The model source SHA-256 is `5ba7e8f429d65268b612d384ccb251daccad8c45d390033af205a4f171f739eb`. [Orchestrate beacon fixture](https://github.com/ActiveInferenceInstitute/gnn-orchestrate/tree/febf9073cfbd5c6d785d7541f825ed6be023da0f/examples/acceptance/models)
 
 | Reader profile | Exact Git commit | Record |
 | --- | --- | --- |
@@ -32,4 +32,4 @@ cmp examples/reader-profiles/beacon-calver-accepted.record.json /tmp/beacon-calv
 GNN_ROUTER_READER="$PWD/.reader-venv/bin/python" gnn-router describe-model examples/reader-profiles/beacon.gnn.md
 ```
 
-The records retain their producer and extraction versions. For this source, all five readers agree on A, B, C and D, dimensions, typecheck and compliance. Binding the full record gives each reader profile a different topology digest.
+The records retain their producer and extraction versions. For this source, all six readers agree on A, B, C and D, dimensions, typecheck and compliance. Binding the full record gives each reader profile a different topology digest.
