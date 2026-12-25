@@ -9,6 +9,7 @@ from gnn_router.data import (
     CALVER_CANDIDATE_COMMIT,
     CALVER_CANDIDATE_VERSION,
     READER_COMMIT,
+    READER_FORMER_COMMIT,
     canonical,
     digest,
 )
@@ -51,7 +52,7 @@ class ReaderProfiles(unittest.TestCase):
             )
 
         profiles = (
-            (HISTORICAL, "6.0.0", READER_COMMIT),
+            (HISTORICAL, "6.0.0", READER_FORMER_COMMIT),
             (CANDIDATE, CALVER_CANDIDATE_VERSION, CALVER_CANDIDATE_COMMIT),
             (ACCEPTED, CALVER_CANDIDATE_VERSION, CALVER_ACCEPTED_COMMIT),
         )

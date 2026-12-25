@@ -6,7 +6,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from gnn_router import RoutingError
-from gnn_router.data import READER_COMMIT, check_reader
+from gnn_router.data import READER_COMMIT, READER_FORMER_COMMIT, check_reader
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -96,7 +96,7 @@ class BatchTests(unittest.TestCase):
                 )
 
     def test_reader_allowlist_is_exact(self):
-        for commit in (None, READER_COMMIT):
+        for commit in (None, READER_COMMIT, READER_FORMER_COMMIT):
             check_reader({"version": "6.0.0", "commit": commit})
         for version, commit in (
             ("6.0.0", "wrong"),
