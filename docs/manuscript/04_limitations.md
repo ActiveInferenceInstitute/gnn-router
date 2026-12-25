@@ -28,4 +28,4 @@ The router, the fixtures, the retained measurements and the figure sources are i
 
 ## Authorship and AI assistance
 
-Daniel Ari Friedman is the named author. AI tools, including Claude, assisted with numerical checks, literature search, figures and writing. This is a preprint. The computational checks do not constitute independent peer review.
+Daniel Ari Friedman is the named author. AI tools assisted with numerical checks, literature search, figures and writing. This is a preprint. The computational checks do not constitute independent peer review.
