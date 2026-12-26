@@ -29,8 +29,12 @@ jobs:
           version: "0.13.7"
           python-version: ${{ matrix.python-version }}
           enable-cache: true
+      - name: Install the matrix interpreter
+        run: uv python install '${{ matrix.python-version }}'
       - name: Run the local suite
-        run: PYTHON="$(uv python find '${{ matrix.python-version }}')" ./run.sh
+        run: |
+          python_bin="$(uv python find '${{ matrix.python-version }}')"
+          PYTHON="$python_bin" ./run.sh
       - name: Build distributions
         run: uv build --python "$(uv python find '${{ matrix.python-version }}')"
       - name: Verify installed wheel, tests, CLI and schemas
