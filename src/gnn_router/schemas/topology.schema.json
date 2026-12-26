@@ -39,12 +39,24 @@
         "cir_slot":{"type":"object","required":["role","node_id"],"properties":{"role":{"enum":["actions","observations","preferences"]},"node_id":{"type":"string","minLength":1}}},
         "direction":{"enum":["in","out"]},"schema":{"$ref":"#/$defs/kind"},
         "variable":{"type":"string","minLength":1},"unit":{"type":"string","minLength":1},
-        "clock":{"type":"string","minLength":1}, "labels":{"$ref":"#/$defs/labels"},
-        "axes":{"$ref":"#/$defs/labels"}, "shape":{"type":"array","items":{"type":"integer","minimum":1}},
-        "items":{"$ref":"#/$defs/kind"},"item_port":{"type":"object","properties":{"labels":{"$ref":"#/$defs/labels"},"axes":{"$ref":"#/$defs/labels"},"shape":{"type":"array","items":{"type":"integer","minimum":1}}}},"reducer":{"oneOf":[{"allOf":[{"$ref":"#/$defs/name"},{"not":{"const":"bayes"}}]},{"$ref":"#/$defs/reduction"}]}
+        "clock":{"type":"string","minLength":1},"labels":{"$ref":"#/$defs/labels"},
+        "axes":{"$ref":"#/$defs/labels"},
+        "shape":{"type":"array","minItems":1,"items":{"type":"integer","minimum":1}},
+        "items":{"$ref":"#/$defs/kind"},
+        "item_port":{"type":"object","additionalProperties":false,"properties":{
+          "labels":{"$ref":"#/$defs/labels"},"axes":{"$ref":"#/$defs/labels"},
+          "shape":{"type":"array","minItems":1,"items":{"type":"integer","minimum":1}}}},
+        "reducer":{"oneOf":[{"allOf":[{"$ref":"#/$defs/name"},{"not":{"const":"bayes"}}]},{"$ref":"#/$defs/reduction"}]}
       },
       "allOf": [
         {"if":{"required":["reducer"]},"then":{"properties":{"direction":{"const":"in"}}}},
+        {"if":{"anyOf":[{"required":["shape"]},{"required":["axes"]}]},"then":{"properties":{"schema":{"const":"array"}}}},
+        {"if":{"required":["labels"]},"then":{"properties":{"schema":{"enum":["array","integer"]}}}},
+        {"if":{"required":["items"]},"then":{"properties":{"schema":{"const":"array"}}}},
+        {"if":{"required":["item_port"],"properties":{"item_port":{"anyOf":[{"required":["shape"]},{"required":["axes"]}]}}},
+         "then":{"properties":{"items":{"enum":["array","any"]}}}},
+        {"if":{"required":["item_port"],"properties":{"item_port":{"required":["labels"]}}},
+         "then":{"properties":{"items":{"enum":["array","integer","any"]}}}},
         {"if":{"required":["reducer"],"properties":{"reducer":{"oneOf":[{"enum":["mixture","bayes"]},
           {"type":"object","required":["kind"],"properties":{"kind":{"enum":["mixture","bayes"]}}}]}}},
          "then":{"required":["labels"],"properties":{"schema":{"const":"array"}}}},

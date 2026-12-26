@@ -150,6 +150,7 @@ def main(argv=None):
         OSError,
         TypeError,
         OverflowError,
+        RecursionError,
         ImportError,
         subprocess.SubprocessError,
     ) as exc:
