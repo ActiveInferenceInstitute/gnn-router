@@ -2,7 +2,7 @@
 
 **Cite v2026.12.16** · [Version DOI 10.5281/zenodo.25308264](https://doi.org/10.5281/zenodo.25308264) · [All versions](https://doi.org/10.5281/zenodo.25308263) · [Source and Python packages](https://github.com/ActiveInferenceInstitute/gnn-router/releases/tag/v2026.12.16)
 
-Wire separately authored Generalized Notation Notation models, services, and human participants through named input and output ports. The router validates the topology and turns one batch of outbound messages into a deterministic array of deliveries. It runs on Python 3.14 or later using the standard library.
+Wire separately authored Generalized Notation Notation models, services, and human participants through named input and output ports. The router validates the topology and turns one batch of outbound messages into a deterministic array of deliveries. It runs on Python 3.14 or 3.15 using the standard library.
 
 [Try two thermometers](#try-a-weighted-belief-exchange-from-a-checkout) · [Check model bindings](#connect-a-gnn-model) · [Read the protocol](docs/protocol.md)
 
@@ -52,7 +52,7 @@ for the different assumptions behind Bayesian likelihood reduction.
 
 ## Connect a GNN model
 
-Produce a model record with a qualified GNN reader and reference it together with the original file in the participant's model binding. Ports bind to named variables. To read Markdown directly, set `GNN_ROUTER_READER` to the Python executable of the separately installed reader. The [compatibility fixtures](examples/reader-profiles/README.md) cover both the historical v6.0.0 release and one exact pre-release CalVer source commit.
+Produce a model record with a qualified GNN reader and reference it together with the original file in the participant's model binding. Ports bind to named variables. To read Markdown directly, set `GNN_ROUTER_READER` to the Python executable of the separately installed reader. The [compatibility fixtures](examples/reader-profiles/README.md) cover the historical v6.0.0 release and five qualified CalVer reader commits.
 
 ```sh
 /path/to/gnn/python -m gnn.model_record sensor.gnn.md --compact > sensor.record.json

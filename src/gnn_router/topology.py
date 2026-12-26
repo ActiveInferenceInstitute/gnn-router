@@ -13,6 +13,25 @@ from .ownership import bind_agent, bind_slot, index_projections
 NAME = re.compile(r"[A-Za-z_][A-Za-z_0-9-]*\Z")
 BUILTINS = {"single", "passthrough", "collect", "mixture", "bayes"}
 SEMANTICS = ("shape", "axes", "labels", "unit", "clock")
+MODEL_TYPES = {
+    "float": "number",
+    "float32": "number",
+    "float64": "number",
+    "double": "number",
+    "real": "number",
+    "number": "number",
+    "integer": "integer",
+    "int": "integer",
+    "int32": "integer",
+    "int64": "integer",
+    "boolean": "boolean",
+    "bool": "boolean",
+    "string": "string",
+    "str": "string",
+    "object": "object",
+    "dict": "object",
+    "map": "object",
+}
 
 
 def name(value):
@@ -38,20 +57,22 @@ def _port(port):
         isinstance(port, dict) and port.get("direction") in ("in", "out"),
         "port needs direction in or out",
     )
-    require(port.get("schema") in TYPES, "unknown payload schema")
+    schema = port.get("schema")
+    require(isinstance(schema, str) and schema in TYPES, "unknown payload schema")
     require(
-        port.get("schema") == "array" or not ({"shape", "axes"} & set(port)),
+        schema == "array" or not ({"shape", "axes"} & set(port)),
         "shape and axes describe array payloads only",
     )
     require(
-        port.get("schema") in ("array", "integer") or "labels" not in port,
+        schema in ("array", "integer") or "labels" not in port,
         "labels describe array or categorical integer payloads only",
     )
     if "shape" in port:
         require(
             isinstance(port["shape"], list)
+            and bool(port["shape"])
             and all(natural(n) and n > 0 for n in port["shape"]),
-            "shape must be a list of positive dimensions",
+            "shape must be a nonempty list of positive dimensions",
         )
     for key in ("labels", "axes"):
         if key in port:
@@ -74,18 +95,65 @@ def _port(port):
             )
     if "items" in port:
         require(
-            port["schema"] == "array" and port["items"] in TYPES,
+            schema == "array"
+            and isinstance(port["items"], str)
+            and port["items"] in TYPES,
             "invalid array item type",
         )
+    if "item_port" in port:
+        contract = port["item_port"]
+        require(isinstance(contract, dict), "item_port must be an object")
+        require(
+            "schema" not in contract,
+            "collect item_port supplies semantic metadata; use items for item type",
+        )
+        require(
+            set(contract) <= {"labels", "axes", "shape"},
+            "item_port supplies only labels, axes and shape",
+        )
+        if "shape" in contract:
+            require(
+                isinstance(contract["shape"], list)
+                and bool(contract["shape"])
+                and all(natural(n) and n > 0 for n in contract["shape"]),
+                "item_port shape must be a nonempty list of positive dimensions",
+            )
+        for key in ("labels", "axes"):
+            if key in contract:
+                require(
+                    string_list(contract[key]),
+                    f"item_port {key} must be unique nonempty strings",
+                )
+        if "axes" in contract and "shape" in contract:
+            require(
+                len(contract["axes"]) == len(contract["shape"]),
+                "item_port axis count differs from shape rank",
+            )
+        if "labels" in contract and contract.get("shape"):
+            require(
+                len(contract["labels"]) == contract["shape"][0],
+                "item_port labels differ from first dimension",
+            )
+        item_type = port.get("items", "any")
+        if "shape" in contract or "axes" in contract:
+            require(
+                item_type in ("array", "any"),
+                "item_port shape and axes require array items",
+            )
+        if "labels" in contract:
+            require(
+                item_type in ("array", "integer", "any"),
+                "item_port labels require array or integer items",
+            )
     if "reducer" in port:
         require(port["direction"] == "in", "only input ports reduce messages")
     config = reducer(port)
     require(isinstance(config, dict) and name(config.get("kind")), "invalid reducer")
     if config["kind"] == "collect":
-        require(port["schema"] == "array", "collect requires an array destination")
+        require(schema == "array", "collect requires an array destination")
     if config["kind"] in ("mixture", "bayes"):
         require(
-            port["schema"] == "array" and "labels" in port,
+            schema == "array" and "labels" in port,
             "belief reducers need ordered labels",
         )
     if config["kind"] == "bayes":
@@ -127,7 +195,8 @@ def _conversions(src, dst, transform, transforms, *, collect):
     require(isinstance(transform, dict), "transform must be an object")
     kind = transform.get("kind", "identity")
     require(
-        kind in {"identity", "relabel", "scale"} or kind in transforms,
+        isinstance(kind, str)
+        and (kind in {"identity", "relabel", "scale"} or kind in transforms),
         f"unknown or unavailable transform {kind}",
     )
     if collect:
@@ -251,7 +320,9 @@ class Topology:
                         "retained model record digest mismatch",
                     )
                 self.records[ident] = {"sha256": record_hash, "gnn": record["gnn"]}
-                for var in record["model"]["variables"]:
+                model = record["model"]
+                ontology = model.get("ontology")
+                for var in model["variables"]:
                     require(
                         isinstance(var, dict)
                         and isinstance(var.get("name"), str)
@@ -277,11 +348,12 @@ class Topology:
                         f"{ident}.{key} needs a declared model variable",
                     )
                     dims = variables[symbol].get("dimensions")
-                    if (
+                    concrete = (
                         isinstance(dims, list)
-                        and dims
+                        and bool(dims)
                         and all(type(d) is int and d > 0 for d in dims)
-                    ):
+                    )
+                    if concrete:
                         if "shape" in port:
                             require(
                                 port["shape"] == dims,
@@ -297,9 +369,96 @@ class Topology:
                                 len(port["labels"]) == dims[0],
                                 f"{ident}.{key} alphabet differs from model",
                             )
-                        if port["schema"] == "array":
+                    data_type = variables[symbol].get("data_type")
+                    expected = None
+                    if data_type is not None:
+                        require(
+                            isinstance(data_type, str),
+                            f"{ident}.{key} has an invalid model variable data type",
+                        )
+                        expected = MODEL_TYPES.get(data_type.lower())
+                        require(
+                            expected is not None,
+                            f"{ident}.{key} has unsupported model variable data type {data_type}",
+                        )
+                    schema = port["schema"]
+                    if schema == "any" and expected is not None:
+                        pass
+                    elif schema == "array":
+                        if expected is not None:
+                            if "items" in port:
+                                if concrete and len(dims) > 1:
+                                    allowed_items = ("array",)
+                                elif concrete:
+                                    allowed_items = (expected,)
+                                else:
+                                    allowed_items = (expected, "array")
+                                require(
+                                    port["items"] in allowed_items,
+                                    f"{ident}.{key} item type differs from model variable {expected}",
+                                )
+                            else:
+                                require(
+                                    concrete,
+                                    f"{ident}.{key} needs items because model rank is unresolved",
+                                )
+                                port = {
+                                    **port,
+                                    "items": expected if len(dims) == 1 else "array",
+                                }
+                            if port["items"] == "array":
+                                port = {**port, "leaf_items": expected}
+                        else:
+                            require(
+                                "items" in port,
+                                f"{ident}.{key} model-bound array needs items",
+                            )
+                            require(
+                                port["items"] != "any",
+                                f"{ident}.{key} model-bound array needs a concrete item type",
+                            )
+                    elif expected is not None:
+                        if schema == "integer":
+                            require(
+                                expected == "integer",
+                                f"{ident}.{key} schema integer differs from model variable {expected}",
+                            )
+                        else:
+                            require(
+                                schema == expected,
+                                f"{ident}.{key} schema {schema} differs from model variable {expected}",
+                            )
+                    if concrete:
+                        if schema == "array":
                             # Keep external source files unchanged while checking incoming data against the actual model.
                             port = {**port, "shape": dims}
+                        elif schema == "any":
+                            require(
+                                len(dims) == 1,
+                                f"{ident}.{key} rank-{len(dims)} model variable requires an array schema",
+                            )
+                            port = {**port, "shape": dims}
+                        elif schema == "integer":
+                            require(
+                                len(dims) == 1,
+                                f"{ident}.{key} rank-{len(dims)} model variable requires an array schema",
+                            )
+                            scalar_time = (
+                                dims[0] == 1
+                                and isinstance(ontology, dict)
+                                and ontology.get(symbol) == "Time"
+                            )
+                            if not scalar_time:
+                                port = {**port, "categorical_size": dims[0]}
+                        else:
+                            require(
+                                len(dims) == 1,
+                                f"{ident}.{key} rank-{len(dims)} model variable requires an array schema",
+                            )
+                            require(
+                                dims[0] == 1,
+                                f"{ident}.{key} scalar port differs from model dimensions {dims}",
+                            )
                 self.ports[f"{ident}.{key}"] = port
 
         self.routes = spec.get("routes")
@@ -390,15 +549,17 @@ class Topology:
         }
 
     def explain(self):
-        return {
-            "schema": "gnn-route-explanation/v1",
-            "topology_digest": self.hash,
-            "models": self.models,
-            "model_records": self.records,
-            "cir_ownership": deepcopy(self.ownership),
-            "max_ticks": self.max_ticks,
-            "routes": [
-                {**route, "reducer": reducer(self.ports[route["to"]])}
-                for route in self.routes
-            ],
-        }
+        return deepcopy(
+            {
+                "schema": "gnn-route-explanation/v1",
+                "topology_digest": self.hash,
+                "models": self.models,
+                "model_records": self.records,
+                "cir_ownership": self.ownership,
+                "max_ticks": self.max_ticks,
+                "routes": [
+                    {**route, "reducer": reducer(self.ports[route["to"]])}
+                    for route in self.routes
+                ],
+            }
+        )
