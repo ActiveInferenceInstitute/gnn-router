@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+- Accept both rewritten CalVer reader commits, keep plugin identity loading null when `RECORD` is absent, surface bounded upstream reader diagnostics, require delivery `input_digests` in the schema, reject non-finite payloads at the routing error boundary, and clarify the batch measurement vintage and `Topology` directory default.
+
 ## 2026.12.16
 
 The [reader profiles](examples/reader-profiles/README.md) include the December 15, sensing and matrix revisions of Core. Receipt checks distinguish them by commit even when their reported package versions agree. Use the matching Orchestrate release when exercising the coordinated examples.

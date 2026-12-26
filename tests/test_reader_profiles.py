@@ -7,10 +7,17 @@ from gnn_router import RoutingError, Topology, read_model
 from gnn_router.data import (
     CALVER_ACCEPTED_COMMIT,
     CALVER_CANDIDATE_COMMIT,
+    CALVER_CANDIDATE_REWRITTEN_COMMIT,
     CALVER_CANDIDATE_VERSION,
+    CALVER_DEC15_COMMIT,
+    CALVER_MATRIX_COMMIT,
+    CALVER_REWRITTEN_COMMIT,
+    CALVER_SENSING_COMMIT,
+    QUALIFIED_READERS,
     READER_COMMIT,
     READER_FORMER_COMMIT,
     canonical,
+    check_reader,
     digest,
 )
 
@@ -104,6 +111,70 @@ class ReaderProfiles(unittest.TestCase):
                 ):
                     path.write_text(json.dumps({**record, "gnn": identity}))
                     read_model(SOURCE, path)
+
+    def test_rewritten_calver_commits_and_exact_allowlist(self):
+        self.assertEqual(
+            QUALIFIED_READERS,
+            {
+                "6.0.0": frozenset((None, READER_COMMIT, READER_FORMER_COMMIT)),
+                CALVER_CANDIDATE_VERSION: frozenset(
+                    (
+                        CALVER_CANDIDATE_COMMIT,
+                        CALVER_CANDIDATE_REWRITTEN_COMMIT,
+                        CALVER_ACCEPTED_COMMIT,
+                        CALVER_REWRITTEN_COMMIT,
+                        CALVER_DEC15_COMMIT,
+                        CALVER_SENSING_COMMIT,
+                        CALVER_MATRIX_COMMIT,
+                    )
+                ),
+            },
+        )
+        for commit in (
+            CALVER_CANDIDATE_COMMIT,
+            CALVER_CANDIDATE_REWRITTEN_COMMIT,
+            CALVER_ACCEPTED_COMMIT,
+            CALVER_REWRITTEN_COMMIT,
+            CALVER_DEC15_COMMIT,
+            CALVER_SENSING_COMMIT,
+            CALVER_MATRIX_COMMIT,
+        ):
+            with self.subTest(commit=commit):
+                check_reader({"version": CALVER_CANDIDATE_VERSION, "commit": commit})
+        for version, commit in (
+            (CALVER_CANDIDATE_VERSION, None),
+            (CALVER_CANDIDATE_VERSION, CALVER_CANDIDATE_REWRITTEN_COMMIT[:12]),
+            (CALVER_CANDIDATE_VERSION, READER_COMMIT),
+            ("6.0.0", CALVER_CANDIDATE_REWRITTEN_COMMIT),
+            ("6.0.0", CALVER_REWRITTEN_COMMIT),
+        ):
+            with (
+                self.subTest(version=version, commit=commit),
+                self.assertRaisesRegex(RoutingError, "commit"),
+            ):
+                check_reader({"version": version, "commit": commit})
+        record = json.loads(ACCEPTED.read_text())
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "record.json"
+            for commit in (
+                CALVER_CANDIDATE_REWRITTEN_COMMIT,
+                CALVER_REWRITTEN_COMMIT,
+            ):
+                with self.subTest(rewritten=commit):
+                    path.write_text(
+                        json.dumps(
+                            {
+                                **record,
+                                "gnn": {
+                                    "version": CALVER_CANDIDATE_VERSION,
+                                    "commit": commit,
+                                },
+                            }
+                        )
+                    )
+                    self.assertEqual(
+                        read_model(SOURCE, path)["gnn"]["commit"], commit
+                    )
 
     def test_v6_retained_record_can_omit_commit(self):
         record = json.loads(HISTORICAL.read_text())

@@ -24,6 +24,9 @@ READER_FORMER_COMMIT = "574a43ed25670d52e1e6c0a8418ab25cb2f47041"
 CALVER_CANDIDATE_VERSION = "2026.12.12"
 CALVER_CANDIDATE_COMMIT = "52872d0d083730a2497264a4e739cd2d80c783ee"
 CALVER_ACCEPTED_COMMIT = "2bb42d5b8acc5ccb20709aa83c9f7832933bbfd5"
+# GNN's history was rewritten on 24 December 2026. These commits hold the same
+# trees as the retained pre-release and accepted Core main commits.
+CALVER_CANDIDATE_REWRITTEN_COMMIT = "cc496f92e2c8be4922114fe23be0c4f34aaacc34"
 CALVER_REWRITTEN_COMMIT = "20989d4af4b57e8afcce95bf1106c8ccf980c253"
 CALVER_DEC15_COMMIT = "65363ceda82a1ee5e048e307bef96078de625829"
 CALVER_SENSING_COMMIT = "7a50479c0f899f95022b224432092f01a789c354"
@@ -33,6 +36,7 @@ QUALIFIED_READERS = {
     CALVER_CANDIDATE_VERSION: frozenset(
         (
             CALVER_CANDIDATE_COMMIT,
+            CALVER_CANDIDATE_REWRITTEN_COMMIT,
             CALVER_ACCEPTED_COMMIT,
             CALVER_REWRITTEN_COMMIT,
             CALVER_DEC15_COMMIT,
@@ -98,6 +102,8 @@ def canonical(value):
             allow_nan=False,
             separators=(",", ":"),
         ).encode("utf-8")
+    except ValueError as exc:
+        raise RoutingError("payload contains non-finite numbers") from exc
     except RecursionError as exc:
         raise RoutingError("JSON nesting exceeds supported depth") from exc
 
@@ -134,6 +140,90 @@ def valid_digest(value):
     return isinstance(value, str) and bool(re.fullmatch(r"sha256:[a-f0-9]{64}", value))
 
 
+READER_DIAGNOSTIC_LIMIT = 512
+READER_ERROR_LIMIT = 120
+
+
+def _clip(text, limit, *, tail=False):
+    text = text.strip()
+    if len(text) <= limit:
+        return text
+    return "..." + text[-(limit - 3):] if tail else text[: limit - 3] + "..."
+
+
+def _error_text(value):
+    if isinstance(value, str):
+        return value
+    try:
+        return json.dumps(
+            value,
+            sort_keys=True,
+            ensure_ascii=False,
+            separators=(",", ":"),
+            allow_nan=False,
+        )
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def _structured_reader_errors(document):
+    if not isinstance(document, dict):
+        return None
+    messages = []
+    for gate, accepted in (
+        ("parse", "success"),
+        ("typecheck", "valid"),
+        ("compliance", "valid"),
+    ):
+        detail = document.get(gate)
+        if not isinstance(detail, dict):
+            continue
+        errors = detail.get("errors")
+        if isinstance(errors, list):
+            for error in errors[:3]:
+                messages.append(
+                    f"{gate}: {_clip(_error_text(error), READER_ERROR_LIMIT)}"
+                )
+        elif isinstance(errors, str) and errors:
+            messages.append(f"{gate}: {_clip(errors, READER_ERROR_LIMIT)}")
+        if not detail.get(accepted) and not errors:
+            messages.append(f"{gate} failed")
+    if not messages and "error" in document:
+        error = document["error"]
+        if isinstance(error, dict):
+            parts = []
+            for key in ("type", "code", "message", "detail"):
+                value = error.get(key)
+                if isinstance(value, str) and value:
+                    parts.append(value)
+            text = ": ".join(parts) if parts else _error_text(error)
+        else:
+            text = _error_text(error)
+        if text:
+            messages.append(_clip(text, READER_ERROR_LIMIT))
+    if not messages:
+        for key in ("message", "detail"):
+            value = document.get(key)
+            if isinstance(value, str) and value:
+                messages.append(_clip(value, READER_ERROR_LIMIT))
+                break
+    if not messages:
+        return None
+    return _clip("; ".join(messages), READER_DIAGNOSTIC_LIMIT)
+
+
+def _reader_failure_detail(process):
+    try:
+        document = load_json(process.stdout or b"")
+    except (RoutingError, ValueError, TypeError):
+        document = None
+    detail = _structured_reader_errors(document)
+    if detail:
+        return detail
+    stderr = (process.stderr or b"").decode("utf-8", errors="replace")
+    return _clip(stderr, READER_DIAGNOSTIC_LIMIT, tail=True)
+
+
 def read_model(source, record=None, expected=None):
     """Read a retained record and/or invoke the operator-selected upstream reader."""
     if record is not None:
@@ -157,10 +247,10 @@ def read_model(source, record=None, expected=None):
             )
         except (OSError, subprocess.SubprocessError) as exc:
             raise RoutingError(f"cannot run upstream GNN reader: {exc}") from exc
-        require(
-            result_process.returncode == 0,
-            "upstream GNN reader failed or model is noncompliant",
-        )
+        if result_process.returncode != 0:
+            message = "upstream GNN reader failed or model is noncompliant"
+            detail = _reader_failure_detail(result_process)
+            raise RoutingError(f"{message}: {detail}" if detail else message)
         try:
             result = load_json(result_process.stdout)
         except RoutingError:

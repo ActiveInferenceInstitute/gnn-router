@@ -767,6 +767,17 @@ class ModelCompatibilityTests(unittest.TestCase):
 
 
 class InputErrorBoundaryTests(unittest.TestCase):
+    def test_non_finite_payload_uses_routing_error_boundary(self):
+        top = Topology(wire({"p": port("out", "any")}, port("in", "any")))
+        for value in (float("nan"), float("inf"), float("-inf")):
+            with (
+                self.subTest(value=value),
+                self.assertRaisesRegex(RoutingError, "non-finite"),
+            ):
+                route(top, [envelope(payload=value)])
+        with self.assertRaisesRegex(RoutingError, "non-finite"):
+            canonical({"nested": [float("nan")]})
+
     def test_unhashable_schema_items_and_transform_kind_are_routing_errors(self):
         for port_spec in (
             {"direction": "out", "schema": ["number"]},
