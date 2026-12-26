@@ -9,7 +9,7 @@ from copy import deepcopy
 from importlib.resources import files
 from pathlib import Path
 
-from gnn_router import RoutingError, Topology, validate_envelopes
+from gnn_router import RoutingError, Topology, route, validate_envelopes
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_DIR = ROOT / "src/gnn_router/schemas"
@@ -527,6 +527,32 @@ def _packaged_schema(name):
 
 
 class SchemaArtifactTests(unittest.TestCase):
+    def test_delivery_requires_input_digests(self):
+        schema = _packaged_schema("delivery.schema.json")
+        topology = Topology(
+            json.loads((EXAMPLES / "thermometers.json").read_text(encoding="utf-8"))
+        )
+        messages = json.loads(
+            (EXAMPLES / "thermometer-messages.json").read_text(encoding="utf-8")
+        )
+        (delivery,) = route(topology, messages)
+        self.assertTrue(_valid(delivery, schema, schema))
+        missing = deepcopy(delivery)
+        del missing["provenance"]["input_digests"]
+        self.assertFalse(_valid(missing, schema, schema))
+        for bad in (
+            [],
+            "sha256:" + "0" * 64,
+            ["sha256:" + "A" * 64],
+            ["sha256:" + "0" * 63],
+            ["not-a-digest"],
+            [1],
+        ):
+            malformed = deepcopy(delivery)
+            malformed["provenance"]["input_digests"] = bad
+            with self.subTest(bad=bad):
+                self.assertFalse(_valid(malformed, schema, schema))
+
     def _check_ref(self, ref, root, base_dir):
         if ref.startswith("#"):
             _resolve_pointer(root, ref[1:])

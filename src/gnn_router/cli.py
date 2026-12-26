@@ -3,15 +3,23 @@
 from __future__ import annotations
 
 import argparse
+import importlib.metadata
 import os
 import subprocess
 import sys
-from importlib.metadata import entry_points
 from pathlib import Path
 
 from . import __version__
 from .batch import route_batch
-from .data import canonical, digest, load_json, read_json, read_model, require
+from .data import (
+    RoutingError,
+    canonical,
+    digest,
+    load_json,
+    read_json,
+    read_model,
+    require,
+)
 from .routing import route, validate_envelopes
 from .topology import Topology
 
@@ -23,26 +31,41 @@ def _plugins(category):
         return {}, {}
     result = {}
     identities = {}
-    for plugin in entry_points(group=f"gnn_router.{category}"):
+    for plugin in importlib.metadata.entry_points(
+        group=f"gnn_router.{category}"
+    ):
         if plugin.name in allowed:
             require(
                 plugin.name not in result,
                 f"duplicate installed {category} named {plugin.name}",
             )
-            result[plugin.name] = plugin.load()
+            try:
+                loaded = plugin.load()
+            except Exception as exc:
+                raise RoutingError(
+                    f"cannot load {category} plugin {plugin.name}: {exc}"
+                ) from exc
+            result[plugin.name] = loaded
             dist = plugin.dist
             require(
                 dist is not None,
                 f"missing distribution metadata for plugin {plugin.name}",
             )
-            record = dist.read_text("RECORD")
+            try:
+                record = dist.read_text("RECORD")
+            except OSError:
+                record = None
             identities[plugin.name] = {
                 "distribution": dist.metadata["Name"],
                 "version": dist.version,
                 "entry_point": plugin.value,
                 "record_sha256": digest(record.encode()) if record else None,
             }
-    require(set(result) == allowed, f"{variable} lists unavailable plugins")
+    missing = sorted(allowed - set(result))
+    require(
+        not missing,
+        f"{variable} lists unavailable plugins: {', '.join(missing)}",
+    )
     return result, identities
 
 
