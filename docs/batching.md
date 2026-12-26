@@ -2,7 +2,7 @@
 
 Call `gnn-router validate topology.json` to obtain the checked `topology_digest`, the same-tick schedule and the installed `runtime` identity. The identity records the package version and the distribution, version, entry point and installed RECORD digest of each enabled reducer or transform. Some distribution formats omit RECORD and report a null digest. Operators are responsible for installing trusted, deterministic extensions.
 
-Send a JSON request on standard input to `gnn-router route-batch topology.json`. Copy the runtime and topology digest directly from the validation receipt. Each frontier selects one participant, a nonnegative tick, and its candidate source messages. In the thermometer example, the destination is `station`. This command prints the same delivery IDs as filtered `route` calls for each destination.
+Send a JSON request on standard input to `gnn-router route-batch topology.json`. The request and result follow the packaged [batch request schema](../src/gnn_router/schemas/batch.schema.json) (`gnn-route-batch/v1`) and [batch result schema](../src/gnn_router/schemas/batch-result.schema.json) (`gnn-route-batch-result/v1`). Copy the runtime and topology digest directly from the validation receipt. Each frontier selects one participant, a nonnegative tick, and its candidate source messages. In the thermometer example, the destination is `station`. This command prints the same delivery IDs as filtered `route` calls for each destination.
 
 ```sh
 gnn-router validate examples/thermometers.json > validation.json

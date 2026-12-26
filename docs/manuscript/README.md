@@ -1,6 +1,6 @@
 # Routing evidence between Generalized Notation Notation model instances
 
-**Preprint** · [DOI 10.5281/zenodo.25644677](https://doi.org/10.5281/zenodo.25644677)
+**Preprint** · [DOI 10.5281/zenodo.25662398](https://doi.org/10.5281/zenodo.25662398)
 
 This methods report evaluates port alignment, evidence reduction and ownership on small inspectable fixtures. Read the [abstract](00_abstract.md), [problem](01_problem.md), [methods](02_methods.md), [results](03_results.md) and [limitations](04_limitations.md). The [reproduction guide](../reproduction.md) regenerates the measurements.
 

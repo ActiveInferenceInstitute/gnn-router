@@ -10,9 +10,12 @@ from gnn_router.data import (
     CALVER_CANDIDATE_REWRITTEN_COMMIT,
     CALVER_CANDIDATE_VERSION,
     CALVER_DEC15_COMMIT,
+    CALVER_DEC15_REWRITTEN_COMMIT,
     CALVER_MATRIX_COMMIT,
+    CALVER_MATRIX_REWRITTEN_COMMIT,
     CALVER_REWRITTEN_COMMIT,
     CALVER_SENSING_COMMIT,
+    CALVER_SENSING_REWRITTEN_COMMIT,
     QUALIFIED_READERS,
     READER_COMMIT,
     READER_FORMER_COMMIT,
@@ -124,8 +127,11 @@ class ReaderProfiles(unittest.TestCase):
                         CALVER_ACCEPTED_COMMIT,
                         CALVER_REWRITTEN_COMMIT,
                         CALVER_DEC15_COMMIT,
+                        CALVER_DEC15_REWRITTEN_COMMIT,
                         CALVER_SENSING_COMMIT,
+                        CALVER_SENSING_REWRITTEN_COMMIT,
                         CALVER_MATRIX_COMMIT,
+                        CALVER_MATRIX_REWRITTEN_COMMIT,
                     )
                 ),
             },
@@ -136,8 +142,11 @@ class ReaderProfiles(unittest.TestCase):
             CALVER_ACCEPTED_COMMIT,
             CALVER_REWRITTEN_COMMIT,
             CALVER_DEC15_COMMIT,
+            CALVER_DEC15_REWRITTEN_COMMIT,
             CALVER_SENSING_COMMIT,
+            CALVER_SENSING_REWRITTEN_COMMIT,
             CALVER_MATRIX_COMMIT,
+            CALVER_MATRIX_REWRITTEN_COMMIT,
         ):
             with self.subTest(commit=commit):
                 check_reader({"version": CALVER_CANDIDATE_VERSION, "commit": commit})
@@ -145,20 +154,37 @@ class ReaderProfiles(unittest.TestCase):
             (CALVER_CANDIDATE_VERSION, None),
             (CALVER_CANDIDATE_VERSION, CALVER_CANDIDATE_REWRITTEN_COMMIT[:12]),
             (CALVER_CANDIDATE_VERSION, READER_COMMIT),
+            (CALVER_CANDIDATE_VERSION, "a" * 40),
             ("6.0.0", CALVER_CANDIDATE_REWRITTEN_COMMIT),
             ("6.0.0", CALVER_REWRITTEN_COMMIT),
+            ("6.0.0", CALVER_DEC15_REWRITTEN_COMMIT),
+            ("6.0.0", CALVER_SENSING_REWRITTEN_COMMIT),
+            ("6.0.0", CALVER_MATRIX_REWRITTEN_COMMIT),
         ):
             with (
                 self.subTest(version=version, commit=commit),
                 self.assertRaisesRegex(RoutingError, "commit"),
             ):
                 check_reader({"version": version, "commit": commit})
+        for commit in (
+            CALVER_DEC15_REWRITTEN_COMMIT,
+            CALVER_SENSING_REWRITTEN_COMMIT,
+            CALVER_MATRIX_REWRITTEN_COMMIT,
+        ):
+            with (
+                self.subTest(wrong_version=commit),
+                self.assertRaisesRegex(RoutingError, "qualified"),
+            ):
+                check_reader({"version": "2026.12.13", "commit": commit})
         record = json.loads(ACCEPTED.read_text())
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "record.json"
             for commit in (
                 CALVER_CANDIDATE_REWRITTEN_COMMIT,
                 CALVER_REWRITTEN_COMMIT,
+                CALVER_DEC15_REWRITTEN_COMMIT,
+                CALVER_SENSING_REWRITTEN_COMMIT,
+                CALVER_MATRIX_REWRITTEN_COMMIT,
             ):
                 with self.subTest(rewritten=commit):
                     path.write_text(

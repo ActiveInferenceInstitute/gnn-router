@@ -14,6 +14,14 @@ On Linux and CPython 3.14.10, routing one scalar message to eight independent de
 
 ## Beacon interpretation across qualified reader commits
 
-The released v6.0.0 reader and all five qualified reader commits with package version 2026.12.12 classified the same 1,320-byte beacon model as compliant. The five calendar-version records bind the pre-release source `52872d0d0837`, the accepted Core main commit `2bb42d5b8acc`, and the December 15, sensing and matrix revisions (`65363ceda82a`, `7a50479c0f89`, `736e74491cce`). All six recovered the same two-state likelihood matrix, with detection probabilities of 0.2 for the quiet state and 0.8 for the ringing state, and the same uniform prior. Binding each exact record to a participant gave the six profiles distinct topology digests.
+The released v6.0.0 reader and all five qualified calendar-version reader records with package version 2026.12.12 classified the same 1,320-byte beacon model as compliant. The five calendar-version records bind the pre-release source `52872d0d0837`, the accepted Core main commit `2bb42d5b8acc`, and the December 15, sensing and matrix revisions (`65363ceda82a`, `7a50479c0f89`, `736e74491cce`). All six recovered the same two-state likelihood matrix, with detection probabilities of 0.2 for the quiet state and 0.8 for the ringing state, and the same uniform prior. Binding each exact record to a participant gave the six profiles distinct topology digests.
 
-The retained records identify the historical commits. After the Core repository's public history was rewritten on 24 December 2026, the same Git trees for the pre-release and accepted Core main commits are now found at `cc496f92e2c8` and `20989d4af4b5`, respectively.
+Each calendar-version record retains its historical commit, and after the Core repository's public history was rewritten on 24 December 2026, each has a tree-identical current-main commit. The five mappings are:
+
+- pre-release `52872d0d0837` → `cc496f92e2c8`
+- accepted Core main `2bb42d5b8acc` → `20989d4af4b5`
+- December 15 `65363ceda82a` → `91ef9f80b7ca`
+- sensing `7a50479c0f89` → `4d40f90bd995`
+- matrix `736e74491cce` → `d009331a0d40`
+
+The released v6.0.0 record similarly retains historical commit `574a43ed2567`, whose tree-identical current-main twin is `fe5f9cc0d717`.
