@@ -7,6 +7,7 @@ from collections import defaultdict
 from copy import deepcopy
 
 from .data import (
+    RoutingError,
     canonical,
     check_object_keys,
     check_payload,
@@ -49,7 +50,11 @@ def _transform(payload, config, src, dst, plugins):
             return dst["labels"].index(translated[payload])
         order = {label: index for index, label in enumerate(translated)}
         return [payload[order[label]] for label in dst["labels"]]
-    result = plugins[kind](deepcopy(payload), deepcopy(config))
+    require(kind in plugins, f"unknown or unavailable transform {kind}")
+    try:
+        result = plugins[kind](deepcopy(payload), deepcopy(config))
+    except Exception as exc:
+        raise RoutingError(f"{kind} plugin failed: {exc}") from exc
     check_object_keys(result)
     return result
 
@@ -232,7 +237,10 @@ def route(
                 payload = _belief(config, messages)
             else:
                 require(kind in reducers, f"reducer {kind} is unavailable")
-                payload = reducers[kind](deepcopy(messages), deepcopy(config))
+                try:
+                    payload = reducers[kind](deepcopy(messages), deepcopy(config))
+                except Exception as exc:
+                    raise RoutingError(f"{kind} plugin failed: {exc}") from exc
             check_payload(payload, dst)
             parents = [msg["id"] for msg in messages]
             sources = [msg["source"] for msg in messages]

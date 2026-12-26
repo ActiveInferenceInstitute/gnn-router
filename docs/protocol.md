@@ -99,7 +99,7 @@ A transform accepts `(payload, config)` and returns a JSON value. A reducer acce
 
 ## Schema artifacts
 
-The installed package carries the Draft 2020-12 schemas for the topology, outbound envelope, delivered message, and same-tick schedule under `gnn_router/schemas/`. The compiler additionally verifies cross-references, linked scientific metadata, model provenance, cycles, and reduction rules.
+The installed package carries six Draft 2020-12 JSON Schemas under `gnn_router/schemas/`: [topology](../src/gnn_router/schemas/topology.schema.json), [outbound envelope](../src/gnn_router/schemas/envelope.schema.json), [delivered message](../src/gnn_router/schemas/delivery.schema.json), [same-tick schedule](../src/gnn_router/schemas/schedule.schema.json), [batch request](../src/gnn_router/schemas/batch.schema.json), and [batch result](../src/gnn_router/schemas/batch-result.schema.json). The compiler additionally verifies cross-references, linked scientific metadata, model provenance, cycles, and reduction rules.
 
 ## Verify Connector CIR agent ownership
 

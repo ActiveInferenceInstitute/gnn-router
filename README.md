@@ -1,6 +1,6 @@
 # gnn-router
 
-**Preprint** · [DOI 10.5281/zenodo.25644677](https://doi.org/10.5281/zenodo.25644677) · [Methods manuscript](docs/manuscript/README.md)
+**Preprint** · [DOI 10.5281/zenodo.25662398](https://doi.org/10.5281/zenodo.25662398) · [Methods manuscript](docs/manuscript/README.md)
 
 **Cite v2026.12.16** · [Version DOI 10.5281/zenodo.25308264](https://doi.org/10.5281/zenodo.25308264) · [All versions](https://doi.org/10.5281/zenodo.25308263) · [Source and Python packages](https://github.com/ActiveInferenceInstitute/gnn-router/releases/tag/v2026.12.16)
 

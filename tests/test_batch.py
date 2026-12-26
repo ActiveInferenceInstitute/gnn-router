@@ -6,7 +6,15 @@ from copy import deepcopy
 from pathlib import Path
 
 from gnn_router import RoutingError
-from gnn_router.data import READER_COMMIT, READER_FORMER_COMMIT, check_reader
+from gnn_router.data import (
+    CALVER_CANDIDATE_VERSION,
+    CALVER_DEC15_REWRITTEN_COMMIT,
+    CALVER_MATRIX_REWRITTEN_COMMIT,
+    CALVER_SENSING_REWRITTEN_COMMIT,
+    READER_COMMIT,
+    READER_FORMER_COMMIT,
+    check_reader,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -98,6 +106,18 @@ class BatchTests(unittest.TestCase):
     def test_reader_allowlist_is_exact(self):
         for commit in (None, READER_COMMIT, READER_FORMER_COMMIT):
             check_reader({"version": "6.0.0", "commit": commit})
+        for commit in (
+            CALVER_DEC15_REWRITTEN_COMMIT,
+            CALVER_SENSING_REWRITTEN_COMMIT,
+            CALVER_MATRIX_REWRITTEN_COMMIT,
+        ):
+            check_reader({"version": CALVER_CANDIDATE_VERSION, "commit": commit})
+            for version in ("6.0.0", "2099.1.1"):
+                with (
+                    self.subTest(version=version, commit=commit),
+                    self.assertRaises(RoutingError),
+                ):
+                    check_reader({"version": version, "commit": commit})
         for version, commit in (
             ("6.0.0", "wrong"),
             ("2099.1.1", None),

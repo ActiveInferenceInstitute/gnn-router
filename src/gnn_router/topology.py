@@ -52,6 +52,14 @@ def string_list(value, unique=True):
     )
 
 
+def _check_belief_rank(port, message="belief reducers require a rank-1 array"):
+    require(
+        ("shape" not in port or len(port["shape"]) == 1)
+        and ("axes" not in port or len(port["axes"]) == 1),
+        message,
+    )
+
+
 def _port(port):
     require(
         isinstance(port, dict) and port.get("direction") in ("in", "out"),
@@ -156,6 +164,7 @@ def _port(port):
             schema == "array" and "labels" in port,
             "belief reducers need ordered labels",
         )
+        _check_belief_rank(port)
     if config["kind"] == "bayes":
         prior = config.get("prior")
         require(
@@ -459,6 +468,16 @@ class Topology:
                                 dims[0] == 1,
                                 f"{ident}.{key} scalar port differs from model dimensions {dims}",
                             )
+                else:
+                    require(
+                        "variable" not in port,
+                        f"{ident}.{key} cannot bind a model variable without a model",
+                    )
+                if kind in ("mixture", "bayes"):
+                    _check_belief_rank(
+                        port,
+                        f"{ident}.{key} belief reducer requires a rank-1 array",
+                    )
                 self.ports[f"{ident}.{key}"] = port
 
         self.routes = spec.get("routes")
