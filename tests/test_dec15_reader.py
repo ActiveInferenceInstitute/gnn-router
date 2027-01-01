@@ -1,9 +1,10 @@
 """Profile equality on the same asymmetric input and refusal at other revisions."""
 
 import json
-from pathlib import Path
 import unittest
-from gnn_router.data import read_model, RoutingError, check_reader
+from pathlib import Path
+
+from gnn_router.data import RoutingError, check_reader, read_model
 
 
 class ReaderAgreement(unittest.TestCase):
