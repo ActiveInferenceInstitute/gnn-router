@@ -14,8 +14,10 @@ from research_graphics import (
     RUST,
     TEAL,
     WHITE,
-    Plate as SourcePlate,
     publish,
+)
+from research_graphics import (
+    Plate as SourcePlate,
 )
 
 SOURCE = Path(__file__).resolve().parents[1] / "docs" / "manuscript"
