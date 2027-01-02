@@ -34,12 +34,13 @@ class VersionConsistencyTests(unittest.TestCase):
             if package.get("name") == project["name"]
         ]
         self.assertEqual(len(locked), 1)
+        tag_version = ".".join(str(int(p)) for p in tag.removeprefix("v").split("."))
         self.assertEqual(
             {
                 __version__,
                 project["version"],
                 citation_version.group(1),
-                tag.removeprefix("v"),
+                tag_version,
                 locked[0],
             },
             {__version__},

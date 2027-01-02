@@ -2,7 +2,7 @@
 
 **Preprint** · [DOI 10.5281/zenodo.25662398](https://doi.org/10.5281/zenodo.25662398) · [Methods manuscript](docs/manuscript/README.md)
 
-**Cite v2026.12.16** · [Version DOI 10.5281/zenodo.25308264](https://doi.org/10.5281/zenodo.25308264) · [All versions](https://doi.org/10.5281/zenodo.25308263) · [Source and Python packages](https://github.com/ActiveInferenceInstitute/gnn-router/releases/tag/v2026.12.16)
+**Cite v2027.1.1** · [All versions](https://doi.org/10.5281/zenodo.25308263) · [Archived v2026.12.16 DOI 10.5281/zenodo.25308264](https://doi.org/10.5281/zenodo.25308264) · [Releases](https://github.com/ActiveInferenceInstitute/gnn-router/releases)
 
 Wire separately authored Generalized Notation Notation models, services, and human participants through named input and output ports. The router validates the topology and turns one batch of outbound messages into a deterministic array of deliveries. It runs on Python 3.14 or 3.15 using the standard library.
 
