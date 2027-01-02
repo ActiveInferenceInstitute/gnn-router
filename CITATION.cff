@@ -6,9 +6,16 @@ authors:
   - name: Active Inference Institute
 repository-code: https://github.com/ActiveInferenceInstitute/gnn-router
 license: Apache-2.0
-version: "2026.12.16"
-doi: "10.5281/zenodo.25308264"
-date-released: "2026-12-16"
+version: "2027.1.1"
+doi: "10.5281/zenodo.25308263"
+date-released: "2027-01-01"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25308263"
+    description: "Concept DOI (cite this for the project series)"
+  - type: doi
+    value: "10.5281/zenodo.25308264"
+    description: "Archived version DOI for v2026.12.16"
 references:
   - type: unpublished
     title: "Routing evidence between Generalized Notation Notation model instances"
